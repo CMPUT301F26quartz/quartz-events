@@ -1,5 +1,6 @@
 package com.example.quartzevents.Repositories
 
+import android.util.Log
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import com.example.quartzevents.Classes.Campsite
@@ -59,5 +60,17 @@ class CampsiteRepoMain {
     fun getOwnerCampsites(ownerId: String): List<Campsite>{
         return _campsites.filter{it.ownerId == ownerId}
     }
+
+    fun deleteCampsite(id: String) {
+        campsitesRef.whereEqualTo("id", id)
+            .get()
+            .addOnSuccessListener { result ->
+                result.documents.forEach { doc ->
+                    doc.reference.delete()
+                }
+
+            }
+    }
+
 
 }

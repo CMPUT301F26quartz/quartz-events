@@ -19,6 +19,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -31,6 +32,7 @@ import com.example.quartzevents.Repositories.LotteryRepository
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.firestore
+import coil.compose.AsyncImage
 
 private val darkGreen = Color(0xFF244D3D)
 private val backgroundCream = Color(0xFFF7F5ED)
@@ -51,6 +53,7 @@ fun CampsiteDetailsScreen(campsiteId: String, onClick: () -> Unit, onBack: () ->
     var isLoading by remember(campsiteId) { mutableStateOf(true) }
     var errorMessage by remember(campsiteId) { mutableStateOf<String?>(null) }
     var reloadCount by remember { mutableIntStateOf(0) }
+
 
     LaunchedEffect(campsiteId, reloadCount, repository) {
         isLoading = true
@@ -107,7 +110,7 @@ internal fun CampsiteDetailsContent(campsite: CampsiteInfo, onClick: () -> Unit)
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(campsite.name, color = textDark, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        CampsitePhoto()
+        CampsitePhoto(campsite.imageUrl)
         Text(campsite.location, color = textDark, fontWeight = FontWeight.Bold)
         if (campsite.price != null) {
             Text("Price: $${campsite.price}/night", color = textDark)
@@ -153,17 +156,28 @@ private fun DetailHeading(text: String) {
 
 /** Displays a photo placeholder until network image loading is connected. */
 @Composable
-private fun CampsitePhoto() {
+private fun CampsitePhoto(imageUrl: String?) {
     Surface(color = cardGray, shape = RoundedCornerShape(8.dp)) {
-        Box(Modifier.fillMaxWidth().height(124.dp), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Icon(Icons.Default.Image, contentDescription = null, tint = textGray, modifier = Modifier.size(32.dp))
-                Text("Campsite photo", color = textGray)
+        if (!imageUrl.isNullOrBlank()) {
+            AsyncImage(
+                model = imageUrl,
+                contentDescription = "Campsite Promo Image",
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(124.dp)
+                    .clip(RoundedCornerShape(8.dp))
+            )
+        } else {
+            Box(Modifier.fillMaxWidth().height(124.dp), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(Icons.Default.Image, contentDescription = null, tint = textGray, modifier = Modifier.size(32.dp))
+                    Text("Campsite photo", color = textGray)
+                }
             }
         }
     }
 }
-
 /**
  * Checks whether today falls within the lottery registration dates, including both endpoints.
  *
