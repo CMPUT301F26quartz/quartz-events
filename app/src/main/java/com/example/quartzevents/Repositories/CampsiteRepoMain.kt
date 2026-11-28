@@ -61,17 +61,16 @@ class CampsiteRepoMain {
         return _campsites.filter{it.ownerId == ownerId}
     }
 
-    fun deleteCampsite(id: String){
-        db.collection("campsites")
-            .whereEqualTo("id", id)
+    fun deleteCampsite(id: String) {
+        campsitesRef.whereEqualTo("id", id)
             .get()
             .addOnSuccessListener { result ->
-                result.documents.forEach{ doc ->
+                result.documents.forEach { doc ->
                     doc.reference.delete()
                 }
-            }
-            .addOnFailureListener { e -> Log.e("Firestore", "Query failed", e) }
 
+            }
     }
+
 
 }
