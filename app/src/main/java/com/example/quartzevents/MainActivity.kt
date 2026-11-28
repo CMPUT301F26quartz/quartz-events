@@ -150,7 +150,6 @@ fun QuartzEventsApp() {
             isCreatingCampsite = true
         })
         currentProfile?.role == "admin" -> {
-            //CheckLotteries()
             AdminDashboardScreen(onLogout = {
                 repository.logout()
                 currentProfile = null
