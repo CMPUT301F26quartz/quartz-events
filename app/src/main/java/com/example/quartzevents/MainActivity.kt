@@ -361,7 +361,7 @@ private fun CheckLotteries(){
     val today = Date(LocalDate.now(ZoneOffset.UTC).toString()) // get current date in UTC
     if (lotteries.isNotEmpty()) {
         lotteries.forEach { item -> // check each lottery in the collection
-            if (Date(item.registrationEnd).isEqual(today) || Date(item.registrationEnd).isAfter(today)) {
+            if (Date(item.registrationEnd).isEqual(today) || Date(item.registrationEnd).isBefore(today)) {
                 if (item.creatorId != null) {
                     lotRepo.selectWinner(item.creatorId,item)
                     val lottery = lotRepo.getLottery(item.id!!)
