@@ -99,4 +99,16 @@ class UserRepoMain {
             }
             .addOnFailureListener { e -> Log.e("addDevice", "Query failed", e) }
     }
+
+    fun deleteUser(id: String) {
+        usersRef.whereEqualTo("uid", id)
+            .get()
+            .addOnSuccessListener { result ->
+                result.documents.forEach { doc ->
+                    doc.reference.delete()
+                }
+
+            }
+    }
+
 }

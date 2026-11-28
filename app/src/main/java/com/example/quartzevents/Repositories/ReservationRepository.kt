@@ -6,7 +6,6 @@ import com.example.quartzevents.Classes.Reservation
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import java.time.LocalDate
-import kotlin.text.get
 
 class ReservationRepository {
 
@@ -510,5 +509,37 @@ class ReservationRepository {
             }
     }
 
+    // Get all reservations belonging to an entrant.
+    fun getUserReservations(
+        uid:String,
+        onResult: (List<Reservation>?, String?) -> Unit
+    ) {
+
+        reservations.whereEqualTo("entrantId", uid)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                try {
+                    val list = snapshot.toObjects(
+                        Reservation::class.java
+                    )
+
+                    onResult(
+                        list.sortedByDescending { it.startDate },
+                        null
+                    )
+                } catch (e: Exception) {
+                    onResult(
+                        null,
+                        e.message ?: "Could not read reservations."
+                    )
+                }
+            }
+            .addOnFailureListener { error ->
+                onResult(
+                    null,
+                    error.message ?: "Could not load reservations."
+                )
+            }
+    }
 
 }

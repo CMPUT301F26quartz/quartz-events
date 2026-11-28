@@ -13,7 +13,6 @@
 package com.example.quartzevents.AdminFunctions
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -122,7 +121,6 @@ fun AdminBrowseCampsitesScreen(back: () -> Unit){
                     deleteCampsiteReservations(thisCampsite!!.id)
                     campsiteRepository.deleteCampsite(thisCampsite!!.id)
                     confirmRemove = false
-                    campsites = campsiteRepository.getAllCamsites()
                     showConfirmed = true },
                 cancel = {
                     confirmRemove = false
