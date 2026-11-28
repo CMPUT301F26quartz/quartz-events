@@ -66,7 +66,6 @@ fun AdminBrowseProfilesScreen(back: () -> Unit){
         modifier = Modifier
             .fillMaxSize()
             .background(Color(0xFFF8F6ED))
-            .verticalScroll(rememberScrollState())
             .safeDrawingPadding()
             .imePadding(),
     ) {
@@ -150,7 +149,8 @@ fun AdminBrowseProfilesScreen(back: () -> Unit){
         //end deleting a user
 
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             for(user in users){
