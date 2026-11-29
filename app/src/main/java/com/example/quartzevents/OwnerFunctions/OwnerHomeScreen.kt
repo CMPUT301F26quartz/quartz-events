@@ -41,6 +41,7 @@ fun OwnerHomeScreen (
     onAddCampsiteClick: () -> Unit,
     onViewDetailsClick: (String) -> Unit,
     onViewLotteriesClick: () -> Unit,
+    onViewReservationsClick: () -> Unit,
     onLogout: () -> Unit) {
 
 
@@ -48,7 +49,7 @@ fun OwnerHomeScreen (
     var campsites by remember { mutableStateOf<List<Campsite>>(emptyList()) }
 
 
-
+    // load campsites once when the screen opens
     LaunchedEffect(Unit) {
         campRepository.getOwnerCampsites(profile.uid) { result, _ ->
             if (result != null) {
@@ -118,7 +119,7 @@ fun OwnerHomeScreen (
                     .height(24.dp)
                     .padding(end = 30.dp)
             )
-
+            // main content column, scrolls when there are lots of campsites
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -178,7 +179,7 @@ fun OwnerHomeScreen (
                         }
                     }
                 }
-
+                // add campsite, lottery list, reservations buttons
                 Button(
                     onClick = onAddCampsiteClick,
                     modifier = Modifier
@@ -193,7 +194,18 @@ fun OwnerHomeScreen (
                         .align(Alignment.CenterHorizontally)
                         .padding(top = 30.dp, end = 10.dp)
                 )
-                { Text("Lottery List") }
+                {
+                    Text("Lottery List")
+                }
+                Button(
+                    onClick = { onViewReservationsClick() },
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .padding(top = 10.dp, end = 10.dp)
+                )
+                {
+                    Text("View Reservations")
+                }
 
 
             }
