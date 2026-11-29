@@ -14,10 +14,8 @@ package com.example.quartzevents.Classes
 class Owner(
     email: String = "",
     name: String = "",
-    uid: String = "",
-    deviceLogin: Boolean = false,
-    deviceId: List<String> = emptyList()
-) : User(email, name, role = "owner", uid = uid, deviceLogin=deviceLogin, deviceId = deviceId) {
+    uid: String = ""
+) : User(email, name, role = "owner", uid = uid) {
     val campsites: MutableList<Campsite> = mutableListOf()
     val messages: MutableList<Message> = mutableListOf()
 }
