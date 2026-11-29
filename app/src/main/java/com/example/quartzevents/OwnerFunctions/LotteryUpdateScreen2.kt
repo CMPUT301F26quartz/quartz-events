@@ -51,7 +51,6 @@ fun LotteryUpdateScreen2(
     onBack: () -> Unit
 ) {
     val lotRepo = remember { LotteryRepository() }
-    val lottery = lotRepo.getLottery(lotteryId.toString())
     var regStartInput by remember { mutableStateOf("") }
     var regEndInput by remember { mutableStateOf("") }
     var bookStartInput by remember { mutableStateOf("") }

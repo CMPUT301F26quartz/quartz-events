@@ -36,6 +36,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,6 +67,9 @@ fun LotteryNonOwnerUpdateScreen(
     val lotRepo = remember { LotteryRepository() }
     val lottery = lotRepo.getLottery(lotteryId!!)
     var selectedSites by remember { mutableStateOf("") }
+    LaunchedEffect(lottery?.campsites) { // updates selectedSites with the lottery's campsites if the campsites field is changed
+        selectedSites = lottery?.campsites?.joinToString(" ") ?: ""
+    }
 
 
 
@@ -114,14 +118,14 @@ fun LotteryNonOwnerUpdateScreen(
             ) {
 
                 Text(
-                    "Name: "+lottery!!.name,
+                    "Name: "+lottery?.name,
                     fontSize = 25.sp,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
 
                 var campsiteString = ""
-                lottery.campsites.forEach { site ->
+                lottery?.campsites?.forEach { site ->
                     val campsite  = campRepo.getCampsite(site)
                     if (campsiteString == "")
                         campsiteString += campsite?.name
@@ -143,34 +147,14 @@ fun LotteryNonOwnerUpdateScreen(
                         .padding( start = 10.dp,top = 10.dp),
                 ) {
                     Text(
-                        "Registration Start: "+lottery.registrationStart,
+                        "Registration Start: "+lottery?.registrationStart,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.Black
                     )
 
                     Text(
-                        "Registration end: "+lottery.registrationEnd,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.Black
-                    )
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding( start = 10.dp,top = 10.dp),
-                ) {
-                    Text(
-                        "Booking Start: "+lottery.bookingStart,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.Black
-                    )
-
-                    Text(
-                        "Booking end: "+lottery.bookingEnd,
+                        "Registration end: "+lottery?.registrationEnd,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.Black
@@ -183,14 +167,34 @@ fun LotteryNonOwnerUpdateScreen(
                         .padding( start = 10.dp,top = 10.dp),
                 ) {
                     Text(
-                        "Lottery Capacity: "+lottery!!.capacity.toString(),
+                        "Booking Start: "+lottery?.bookingStart,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.Black
                     )
 
                     Text(
-                        "Number of Winners: "+lottery.winNum.toString(),
+                        "Booking end: "+lottery?.bookingEnd,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Black
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding( start = 10.dp,top = 10.dp),
+                ) {
+                    Text(
+                        "Lottery Capacity: "+lottery?.capacity.toString(),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Black
+                    )
+
+                    Text(
+                        "Number of Winners: "+lottery?.winNum.toString(),
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.Black
@@ -221,7 +225,6 @@ fun LotteryNonOwnerUpdateScreen(
                     itemsIndexed(ownerSites) { index, site ->
                         SiteNonOwnerUpdateNameListing( // call composable function that builds each lottery display
                             selectedSites,
-                            lottery = lottery,
                             site = site,
                             onAddSite = { selectedSites = it },
                             onRemoveSite = { selectedSites = it }
@@ -238,6 +241,9 @@ fun LotteryNonOwnerUpdateScreen(
                     onClick = {
                         val fields = mutableMapOf<String,Any>()
                         fields["campsites"] = selectedSites
+                            .split(" ")
+                            .filter { it.isNotBlank() }
+                            .distinct()
                         lotRepo.updateLottery(fields,lotteryId)
                         onUpdate()
                     },
@@ -261,7 +267,6 @@ fun LotteryNonOwnerUpdateScreen(
 @Composable
 fun SiteNonOwnerUpdateNameListing(
     siteIds: String,
-    lottery: Lottery?,
     site: Campsite,
     onAddSite: (String) -> Unit,
     onRemoveSite: (String) -> Unit
