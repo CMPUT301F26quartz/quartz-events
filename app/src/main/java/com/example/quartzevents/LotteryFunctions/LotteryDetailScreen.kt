@@ -122,7 +122,8 @@ fun LotteryDetailScreen (
                         modifier = Modifier.fillMaxSize()
                     ) {
                         Column(
-                            modifier = Modifier.fillMaxHeight().padding(top = 25.dp, start = 25.dp),
+                            modifier = Modifier.fillMaxHeight()
+                                .padding(top = 25.dp, start = 25.dp),
                         ) {
                             Text(
                                 lottery.name,
@@ -177,7 +178,10 @@ fun LotteryDetailScreen (
                                 modifier = Modifier
                                     .size(350.dp, 50.dp)
                                     .padding(top = 5.dp)
-                                    .background(Color.LightGray, shape = RoundedCornerShape(20.dp))
+                                    .background(
+                                        Color.LightGray,
+                                        shape = RoundedCornerShape(20.dp)
+                                    )
                             ) {
                                 var regDates = ""
                                 regDates += "Registration: " + months[
@@ -206,7 +210,10 @@ fun LotteryDetailScreen (
                                 modifier = Modifier
                                     .size(350.dp, 50.dp)
                                     .padding(top = 5.dp)
-                                    .background(Color.LightGray, shape = RoundedCornerShape(20.dp))
+                                    .background(
+                                        Color.LightGray,
+                                        shape = RoundedCornerShape(20.dp)
+                                    )
                             ) {
                                 var bookDates = ""
                                 bookDates += "Registration: " + months[
@@ -231,7 +238,7 @@ fun LotteryDetailScreen (
                                 Button(
                                     onClick = {
                                         if (entrant != null) {
-                                            lotRepo.addEntrant(lottery,entrant)
+                                            lotRepo.addEntrant(lottery, entrant)
                                             onAddClick()
                                         }
                                     },
@@ -253,6 +260,7 @@ fun LotteryDetailScreen (
             }
         }
     }
+
     BackHandler(onBack = onBack)
 }
 
@@ -292,3 +300,4 @@ fun CampDisplay(
         }
     }
 }
+
