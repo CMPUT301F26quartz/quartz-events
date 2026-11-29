@@ -45,6 +45,7 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import com.example.quartzevents.EntrantFunctions.MakeReservationScreen
 import com.example.quartzevents.EntrantFunctions.MyReservationsScreen
+import com.example.quartzevents.EntrantFunctions.EntrantSettingsScreen
 
 
 class MainActivity : ComponentActivity() {
@@ -85,6 +86,9 @@ fun QuartzEventsApp() {
         mutableStateOf(false)
     }
     var isMakeReservationScreenVisible by rememberSaveable {
+        mutableStateOf(false)
+    }
+    var isSettingsScreenVisible by rememberSaveable {
         mutableStateOf(false)
     }
     var isCreatingCampsite by rememberSaveable {
@@ -162,6 +166,15 @@ fun QuartzEventsApp() {
                 repository.logout()
                 currentProfile = null
             })
+        }
+
+        // Show the entrant's settings screen.
+        currentProfile?.role == "entrant" && isSettingsScreenVisible -> {
+            EntrantSettingsScreen(
+                onBack = {
+                    isSettingsScreenVisible = false
+                }
+            )
         }
 
         // Show the screen for making a reservation.
@@ -315,12 +328,16 @@ fun QuartzEventsApp() {
                     onReservations = {
                         isReservationsScreenVisible = true
                     },
+                    onSettings = {
+                        isSettingsScreenVisible = true
+                    },
                     onSearch = {
                         isSearchScreenVisible = true
                     },
                     onLogout = {
                         repository.logout()
                         isSearchScreenVisible = false
+                        isSettingsScreenVisible = false
                         currentProfile = null
                     }
                 )
@@ -339,10 +356,11 @@ fun RoleHomeScreen(
     onMessages: () -> Unit,
     onLogout: () -> Unit,
     onMakeReservation: () -> Unit,
-    onReservations: () -> Unit
+    onReservations: () -> Unit,
+    onSettings: () -> Unit
 ) {
     if (profile.role == "entrant") {
-        EntrantHomeScreen(profile, onSearch, onLogout, onMessages, onMakeReservation, onReservations)
+        EntrantHomeScreen(profile, onSearch, onLogout, onMessages, onMakeReservation, onReservations, onSettings)
         return
     }
 

@@ -25,9 +25,10 @@ import com.example.quartzevents.model.UserProfile
  * @param onLogout Signs the user out.
  * @param onMakeReservation Opens the booking screen.
  * @param onReservations Opens the entrant's reservations.
+ * @param onSettings Opens the profile and settings screen.
  */
 @Composable
-fun EntrantHomeScreen(profile: UserProfile, onSearch: () -> Unit, onLogout: () -> Unit, onMessages: () -> Unit, onMakeReservation: () -> Unit, onReservations: () -> Unit) {
+fun EntrantHomeScreen(profile: UserProfile, onSearch: () -> Unit, onLogout: () -> Unit, onMessages: () -> Unit, onMakeReservation: () -> Unit, onReservations: () -> Unit, onSettings: () -> Unit) {
     val darkGreen = Color(0xFF244D3D)
     val backgroundCream = Color(0xFFF7F5ED)
     val cardGray = Color(0xFFD9D9D9)
@@ -92,6 +93,19 @@ fun EntrantHomeScreen(profile: UserProfile, onSearch: () -> Unit, onLogout: () -
                     )
                 ) {
                     Text("My Reservations", fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(12.dp))
+
+                Button(
+                    onClick = onSettings,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = darkGreen,
+                        contentColor = Color.White
+                    )
+                ) {
+                    Text("Profile & Settings", fontWeight = FontWeight.Bold)
                 }
             }
         }
