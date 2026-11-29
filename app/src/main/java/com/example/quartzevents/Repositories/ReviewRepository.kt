@@ -1,0 +1,187 @@
+package com.example.quartzevents.Repositories
+
+import com.example.quartzevents.Classes.Rating
+import com.example.quartzevents.Classes.Review
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+
+
+/**
+ * Handles saving and retrieving campsite ratings and reviews
+ * from Firebase Firestore.
+ */
+class ReviewRepository {
+
+    private val db = FirebaseFirestore.getInstance()
+    private val auth = FirebaseAuth.getInstance()
+    private val ratingsRef = db.collection("ratings")
+    private val reviewsRef = db.collection("reviews")
+
+    private val prohibitedWords = listOf(
+        "fuck", "shit", "bitch", "asshole", "bastard"
+    )
+
+    /**
+     * Checks whether a review contains prohibited words.
+     * Capitalization does not affect the result.
+     */
+    fun containsProhibitedWords(text: String): Boolean {
+        for (word in prohibitedWords) {
+            if (text.contains(word, ignoreCase = true)) {
+                return true
+            }
+        }
+        return false
+    }
+
+    /**
+     * Saves an entrant's rating for a campsite.
+     */
+    fun submitRating(
+        campsiteId: String,
+        stars: Int,
+        onResult: (Boolean, String) -> Unit
+    ) {
+        val uid = auth.currentUser?.uid
+        if(uid == null) {
+            onResult(false, "Please sign in first.")
+            return
+        }
+
+        if (campsiteId.isBlank() || stars < 1 || stars > 5) {
+            onResult(false, "Please select a valid rating.")
+            return
+        }
+
+        val id = "${campsiteId}_${uid}"
+
+        val rating = Rating(
+            id = id,
+            campsiteId = campsiteId,
+            entrantId = uid,
+            rating = stars,
+            flagged = false,
+            createdAt = System.currentTimeMillis()
+        )
+
+        ratingsRef.document(id).set(rating)
+            .addOnSuccessListener {
+                onResult(true, "Rating submitted.")
+            }
+            .addOnFailureListener {
+                onResult(false, "Failed to submit rating.")
+            }
+    }
+
+    /**
+     * Saves an entrant's review for a campsite.
+     */
+    fun submitReview(
+        campsiteId: String,
+        text: String,
+        onResult: (Boolean, String) -> Unit
+    ) {
+        val uid = auth.currentUser?.uid
+
+        if (uid == null) {
+            onResult(false, "Please sign in first.")
+            return
+        }
+        if (campsiteId.isBlank() || text.isBlank()) {
+            onResult(false, "Please enter a review.")
+            return
+        }
+
+        if(text.length > 1000) {
+            onResult(false, "Review is too long")
+            return
+        }
+
+        val id = "${campsiteId}_${uid}"
+
+        val review = Review(
+            id = id,
+            campsiteId = campsiteId,
+            entrantId = uid,
+            review = text.trim(),
+            flagged = containsProhibitedWords(text),
+            createdAt = System.currentTimeMillis()
+        )
+
+        reviewsRef.document(id).set(review)
+            .addOnSuccessListener {
+                onResult(true, "Review submitted.")
+            }
+            .addOnFailureListener {
+                onResult(false, "Failed to submit review.")
+            }
+    }
+    /**
+     * Gets all ratings for a campsite.
+     */
+    fun getRatings(
+        campsiteId: String,
+        onResult: (List<Rating>?, String?) -> Unit
+    ) {
+        ratingsRef.whereEqualTo("campsiteId", campsiteId)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val ratings = snapshot.toObjects(Rating::class.java)
+                onResult(ratings, null)
+            }
+            .addOnFailureListener {
+                onResult(null, "Failed to load ratings.")
+            }
+    }
+
+    /**
+     * Gets reviews that have not been flagged.
+     */
+    fun getReviews(
+        campsiteId: String,
+        onResult: (List<Review>?, String?) -> Unit
+    ) {
+        reviewsRef.whereEqualTo("campsiteId", campsiteId)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val reviews = mutableListOf<Review>()
+
+                for (document in snapshot.documents) {
+                    val review = document.toObject(Review::class.java)
+
+                    if (review != null && !review.flagged) {
+                        reviews.add(review)
+                    }
+                }
+
+                onResult(reviews, null)
+            }
+            .addOnFailureListener {
+                onResult(null, "Failed to load reviews.")
+            }
+    }
+
+    /**
+     * Calculates the average campsite rating.
+     */
+    fun calculateAverageRating(ratings: List<Rating>): Double? {
+        var total = 0
+        var count = 0
+
+        for (rating in ratings) {
+            if (!rating.flagged && rating.rating in 1..5) {
+                total += rating.rating
+                count++
+            }
+        }
+
+        if (count == 0) {
+            return null
+        }
+
+        return total.toDouble() / count
+    }
+
+
+
+}

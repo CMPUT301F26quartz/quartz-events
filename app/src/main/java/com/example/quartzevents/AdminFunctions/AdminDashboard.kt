@@ -56,6 +56,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.testTag
+import com.example.quartzevents.AdminFunctions.AdminBrowseImagesScreen
 
 @Composable
 fun AdminDashboardScreen(onLogout: () -> Unit){
@@ -66,11 +67,13 @@ fun AdminDashboardScreen(onLogout: () -> Unit){
     var openRatingsAndReviews by remember { mutableStateOf(false) }
     var openSettings by remember { mutableStateOf(false) }
 
+
     //TODO: add redirections to other screens
     if(openCampsites){AdminBrowseCampsitesScreen({openCampsites=false})}
     else if(openProfiles){AdminBrowseProfilesScreen({openProfiles=false})}
     else if(openActivityLog){AdminActivityLogsScreen({openActivityLog=false})}
     else if(openSettings){AdminSettingsScreen({openSettings=false})}
+    else if(openImages){ AdminBrowseImagesScreen({ openImages = false }) }
 
     else {
         Column(
@@ -199,7 +202,7 @@ fun AdminDashboardScreen(onLogout: () -> Unit){
                         .size(350.dp, 80.dp)
                         .background(color = Color(0xFFD9D9D9), shape = RoundedCornerShape(10.dp))
                         //TODO: make clickable lead to manage images
-                        .clickable { println("Images Box Clicked") }
+                        .clickable { openImages = true }
                 ) {
                     //Image Icon
                     Image(

@@ -20,11 +20,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.quartzevents.LotteryFunctions.ActiveLotteriesScreen
 import com.example.quartzevents.LotteryFunctions.LotteryDetailScreen
 import com.example.quartzevents.LotteryFunctions.LotteryStatusScreen
 import com.example.quartzevents.Repositories.CampsiteInfoRepository
 import com.example.quartzevents.model.UserProfile
+import com.example.quartzevents.qr.ScanCampsiteQrButton
 
 private val darkGreen = Color(0xFF244D3D)
 private val backgroundCream = Color(0xFFF7F5ED)
@@ -47,7 +47,7 @@ fun EntrantSearchScreen(profile: UserProfile, onBack: () -> Unit) {
     var searchText by remember { mutableStateOf("") }
     var filters by remember { mutableStateOf(CampsiteFilters()) }
     var page by remember { mutableStateOf(SearchPage.SEARCH) }
-    var selectedCampsiteId by remember { mutableStateOf<String?>(null) }
+    var selectedCampsiteId by rememberSaveable { mutableStateOf<String?>(null) }
     var selectedLotteryId by rememberSaveable { mutableStateOf<String?>(null) }
     var reloadCount by remember { mutableIntStateOf(0) }
     val repository = remember(reloadCount) { CampsiteInfoRepository() }
@@ -143,6 +143,7 @@ fun EntrantSearchScreen(profile: UserProfile, onBack: () -> Unit) {
                 onFilters = { page = SearchPage.FILTERS }
             )
 
+            ScanCampsiteQrButton { selectedCampsiteId = it }
             if (!filters.isEmpty) {
                 Text(describeFilters(filters), color = textDark)
                 Spacer(modifier = Modifier.height(itemSpacing))
@@ -300,6 +301,7 @@ private fun CampsiteCard(campsite: CampsiteInfo, onClick: () -> Unit) {
                 Text(campsite.name, color = textDark, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 Text(listOf(campsite.location, campsite.tags).filter { it.isNotBlank() }.joinToString(" · "),
                     color = textGray, fontSize = 13.sp)
+                CampsiteSummaryRating(campsite.rating)
             }
             Text("›", color = darkGreen, fontSize = 26.sp, modifier = Modifier.padding(start = 12.dp))
         }

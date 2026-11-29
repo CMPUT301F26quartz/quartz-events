@@ -80,26 +80,6 @@ class UserRepoMain {
         return null
     }
 
-    fun addDevice(uid: String, id: String) {
-        db.collection("users")
-            .whereEqualTo("uid", uid)
-            .get()
-            .addOnSuccessListener { result ->
-                val doc = result.documents.firstOrNull()
-                if (doc == null) {
-                    Log.w("addDevice", "No user with uid $uid found")
-                    return@addOnSuccessListener
-                }
-                doc.reference.update(
-                    mapOf(
-                        "deviceLogin" to true,
-                        "deviceId" to FieldValue.arrayUnion(id)
-                    )
-                ).addOnFailureListener { e -> Log.e("addDevice", "Update failed", e) }
-            }
-            .addOnFailureListener { e -> Log.e("addDevice", "Query failed", e) }
-    }
-
     fun deleteUser(id: String) {
         usersRef.whereEqualTo("uid", id)
             .get()

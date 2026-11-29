@@ -42,6 +42,9 @@ import com.example.quartzevents.Repositories.LotteryRepository
 import com.example.quartzevents.Repositories.UserRepoMain
 import java.time.LocalDate
 import java.time.ZoneOffset
+import com.example.quartzevents.EntrantFunctions.MakeReservationScreen
+import com.example.quartzevents.EntrantFunctions.MyReservationsScreen
+import com.example.quartzevents.EntrantFunctions.EntrantSettingsScreen
 
 
 class MainActivity : ComponentActivity() {
@@ -76,6 +79,15 @@ fun QuartzEventsApp() {
         mutableStateOf(true)
     }
     var isSearchScreenVisible by rememberSaveable {
+        mutableStateOf(false)
+    }
+    var isReservationsScreenVisible by rememberSaveable {
+        mutableStateOf(false)
+    }
+    var isMakeReservationScreenVisible by rememberSaveable {
+        mutableStateOf(false)
+    }
+    var isSettingsScreenVisible by rememberSaveable {
         mutableStateOf(false)
     }
     var isCreatingCampsite by rememberSaveable {
@@ -155,8 +167,45 @@ fun QuartzEventsApp() {
             })
         }
 
-        currentProfile?.role == "entrant" && isSearchScreenVisible -> {
-            //CheckLotteries()
+        // Show the entrant's settings screen.
+        currentProfile?.role == "entrant" && isSettingsScreenVisible -> {
+            EntrantSettingsScreen(
+                onBack = {
+                    isSettingsScreenVisible = false
+                }
+            )
+        }
+
+        // Show the screen for making a reservation.
+        currentProfile?.role == "entrant" &&
+                isMakeReservationScreenVisible -> {
+
+            MakeReservationScreen(
+                onBack = {
+                    isMakeReservationScreenVisible = false
+                },
+                onReservationCreated = {
+                    isMakeReservationScreenVisible = false
+                    isReservationsScreenVisible = true
+                }
+            )
+        }
+
+// Show the entrant's existing reservations.
+        currentProfile?.role == "entrant" &&
+                isReservationsScreenVisible -> {
+
+            MyReservationsScreen(
+                onBack = {
+                    isReservationsScreenVisible = false
+                }
+            )
+        }
+
+// Show the campsite search screen.
+        currentProfile?.role == "entrant" &&
+                isSearchScreenVisible -> {
+
             EntrantSearchScreen(
                 currentProfile!!,
                 onBack = {
@@ -274,12 +323,22 @@ fun QuartzEventsApp() {
                 RoleHomeScreen(
                     profile = currentProfile!!,
                     onMessages = { showMessages = true },
+                    onMakeReservation = {
+                        isMakeReservationScreenVisible = true
+                    },
+                    onReservations = {
+                        isReservationsScreenVisible = true
+                    },
+                    onSettings = {
+                        isSettingsScreenVisible = true
+                    },
                     onSearch = {
                         isSearchScreenVisible = true
                     },
                     onLogout = {
                         repository.logout()
                         isSearchScreenVisible = false
+                        isSettingsScreenVisible = false
                         currentProfile = null
                     }
                 )
@@ -296,10 +355,13 @@ fun RoleHomeScreen(
     profile: UserProfile,
     onSearch: () -> Unit,
     onMessages: () -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onMakeReservation: () -> Unit,
+    onReservations: () -> Unit,
+    onSettings: () -> Unit
 ) {
     if (profile.role == "entrant") {
-        EntrantHomeScreen(profile, onSearch, onLogout, onMessages)
+        EntrantHomeScreen(profile, onSearch, onLogout, onMessages, onMakeReservation, onReservations, onSettings)
         return
     }
 

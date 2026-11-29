@@ -13,9 +13,7 @@ package com.example.quartzevents.Classes
 class Admin(
     email: String = "",
     name: String = "",
-    uid: String = "",
-    deviceLogin: Boolean = false,
-    deviceId: List<String> = emptyList()
-) : User(email, name, role = "admin", uid = uid, deviceLogin=deviceLogin, deviceId = deviceId) {
+    uid: String = ""
+) : User(email, name, role = "admin", uid = uid) {
     val messages: MutableList<Message> = mutableListOf()
 }

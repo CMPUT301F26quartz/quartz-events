@@ -16,10 +16,8 @@ import java.util.Collections.emptyList
 class Entrant(
     email: String = "",
     name: String = "",
-    uid: String = "",
-    deviceLogin: Boolean = false,
-    deviceId: List<String> = emptyList()
-) : User(email, name, role = "entrant", uid = uid, deviceLogin=deviceLogin, deviceId = deviceId) {
+    uid: String = ""
+) : User(email, name, role = "entrant", uid = uid) {
 
     val reservations: MutableList<Reservation> = mutableListOf()
     var notificationsOn = true

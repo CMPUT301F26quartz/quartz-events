@@ -171,6 +171,8 @@ class LotteryRepository {
 
         fields["winners"] = lottery.winners
         fields["drawComplete"] = true
+        fields["drawnAt"] = com.google.firebase.firestore.FieldValue.serverTimestamp()
+        fields["resultRecipients"] = lottery.entrants.toList()
         updateLottery(fields, lottery.id!!)
     }
 }
