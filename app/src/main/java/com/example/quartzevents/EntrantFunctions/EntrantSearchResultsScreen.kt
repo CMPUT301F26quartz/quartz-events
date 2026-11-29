@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.quartzevents.Classes.Date
 
 private val darkGreen = Color(0xFF244D3D)
 private val backgroundCream = Color(0xFFF7F5ED)
@@ -85,14 +84,11 @@ internal fun readCampsite(id: String, fields: Map<String, Any>): CampsiteInfo {
 
 
 /**
- * Matches campsite names, locations, guest capacity, and available dates, then sorts by name.
- *
- * The entire stay must fit within availableStart and availableEnd, stored as YYYY-MM-DD strings.
- * Campsites without valid availability dates are excluded when stay dates are selected.
+ * Matches campsite names, locations, and guest capacity, then sorts by name.
  *
  * @param campsites The available campsites to search.
  * @param searchText A case-insensitive part of the campsite name.
- * @param filters The selected location, stay dates, and guest count.
+ * @param filters The selected location and guest count.
  * @return Campsites that match all the supported filters.
  */
 internal fun filterCampsites(
@@ -107,29 +103,14 @@ internal fun filterCampsites(
         val locationMatches = campsite.location.contains(location, ignoreCase = true)
         val guestsMatch = filters.guests == null ||
             (campsite.maxOccupancy != null && campsite.maxOccupancy >= filters.guests)
-        val datesMatch = campsiteHasStayDates(campsite, filters.checkIn, filters.checkOut)
-        nameMatches && locationMatches && guestsMatch && datesMatch
+        nameMatches && locationMatches && guestsMatch
     }.sortedBy { it.name.lowercase() }
 }
 
-/** Checks that the whole stay fits in the campsite's inclusive availability range. Blank dates skip this filter. */
-internal fun campsiteHasStayDates(campsite: CampsiteInfo, checkIn: String, checkOut: String): Boolean {
-    if (checkIn.isBlank() && checkOut.isBlank()) return true
-    val start = Date(campsite.availableStart)
-    val end = Date(campsite.availableEnd)
-    val arrival = Date(checkIn)
-    val departure = Date(checkOut)
-    return start.isValidDate() && end.isValidDate() && arrival.isValidDate() && departure.isValidDate() &&
-        arrival.isBefore(departure) && !arrival.isBefore(start) && !departure.isAfter(end)
-}
-
-/** Builds a short display summary of the selected location, dates, and guest count. */
+/** Builds a short display summary of the selected location and guest count. */
 internal fun describeFilters(filters: CampsiteFilters): String {
     val parts = mutableListOf<String>()
     if (filters.location.isNotBlank()) parts.add(filters.location)
-    if (filters.checkIn.isNotBlank() && filters.checkOut.isNotBlank()) {
-        parts.add("${filters.checkIn} – ${filters.checkOut}")
-    }
     if (filters.guests != null) parts.add("Guests: ${filters.guests}")
     return parts.joinToString(" · ").ifEmpty { "No filters selected" }
 }
@@ -158,7 +139,6 @@ fun EntrantSearchResultsScreen(
     onCampsiteClick: (String) -> Unit
 ) {
     val matches = filterCampsites(campsites, searchText, filters)
-    val hasDates = filters.checkIn.isNotBlank()
     BackHandler(onBack = onBack)
 
     Column(
@@ -197,14 +177,6 @@ fun EntrantSearchResultsScreen(
                 Surface(color = cardGray, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
                     Text(describeFilters(filters), color = textDark, fontSize = 13.sp,
                         fontWeight = FontWeight.Bold, modifier = Modifier.padding(12.dp))
-                }
-            }
-            if (hasDates) {
-                item {
-                    Text(
-                        "Showing campsites available for your full stay. Campsites without availability dates are excluded.",
-                        color = textGray, fontSize = 14.sp
-                    )
                 }
             }
             when {
@@ -270,12 +242,14 @@ private fun ResultCard(campsite: CampsiteInfo, onClick: () -> Unit) {
                     fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 Text(campsite.location + (campsite.maxOccupancy?.let { " · Up to $it guests" } ?: ""),
                     color = textGray, fontSize = 13.sp)
-                if (campsite.rating != null) {
-                    Text("★ ${campsite.rating} / 5",
-                        color = darkGreen, fontSize = 13.sp)
-                }
+                CampsiteSummaryRating(campsite.rating)
             }
             Text("›", color = darkGreen, fontSize = 26.sp, modifier = Modifier.padding(start = 12.dp))
         }
     }
+}
+
+@Composable
+internal fun CampsiteSummaryRating(rating: Double?) {
+    if (rating != null) Text("★ ${"%.1f".format(rating)} / 5", color = darkGreen, fontSize = 13.sp)
 }
