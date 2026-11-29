@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -22,9 +23,11 @@ import com.example.quartzevents.model.UserProfile
  * @param profile The signed-in user's profile.
  * @param onSearch Opens the campsite search page.
  * @param onLogout Signs the user out.
+ * @param onMakeReservation Opens the booking screen.
+ * @param onReservations Opens the entrant's reservations.
  */
 @Composable
-fun EntrantHomeScreen(profile: UserProfile, onSearch: () -> Unit, onLogout: () -> Unit, onMessages: () -> Unit) {
+fun EntrantHomeScreen(profile: UserProfile, onSearch: () -> Unit, onLogout: () -> Unit, onMessages: () -> Unit, onMakeReservation: () -> Unit, onReservations: () -> Unit) {
     val darkGreen = Color(0xFF244D3D)
     val backgroundCream = Color(0xFFF7F5ED)
     val cardGray = Color(0xFFD9D9D9)
@@ -61,6 +64,34 @@ fun EntrantHomeScreen(profile: UserProfile, onSearch: () -> Unit, onLogout: () -
                     colors = ButtonDefaults.buttonColors(containerColor = darkGreen, contentColor = Color.White)
                 ) {
                     Text("Explore Campsites →", fontWeight = FontWeight.Bold)
+                }
+                // Opens the reservation booking screen
+                Spacer(Modifier.height(12.dp))
+
+                Button(
+                    onClick = onMakeReservation,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = darkGreen,
+                        contentColor = Color.White
+                    )
+                ) {
+                    Text("Make Reservation", fontWeight = FontWeight.Bold)
+                }
+                //Opens the entrant's existing reservations.
+                Spacer(Modifier.height(12.dp))
+
+                Button(
+                    onClick = onReservations,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = darkGreen,
+                        contentColor = Color.White
+                    )
+                ) {
+                    Text("My Reservations", fontWeight = FontWeight.Bold)
                 }
             }
         }
