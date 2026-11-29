@@ -1,6 +1,7 @@
 package com.example.quartzevents.Repositories
 
 import android.util.Log
+import androidx.collection.emptyLongSet
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -143,13 +144,33 @@ class LotteryRepository {
         updateLottery(mutableMapOf<String,Any>("entrants" to ents),lottery.id!!)
     }
 
+
+    // Accessed ChatGPT to figure out how to stop the function from drawing too many winners
+    // It suggested using a shuffled, filtered list instead of a for loop and rnadom number generator,
+    // and taking random elements, then provided the following code
+    // Accessed 2026/11/28
     fun selectWinner(ownerId: String, lottery: Lottery) {
-        val fields = mutableMapOf<String,Any>()
-        for (i in 1..lottery.winNum!!) {
-            val num = Random.nextInt(0, lottery.entrants.size)
-            lottery.winners.add(lottery.entrants[num])
-        }
+        val fields = mutableMapOf<String, Any>()
+
+        val targetWinners = minOf(
+            lottery.winNum ?: 0,
+            lottery.entrants.size
+        )
+
+        val size = targetWinners - lottery.winners.size
+
+        if (size <= 0) return
+
+        val availableEntrants = lottery.entrants
+            .filterNot { it in lottery.winners }
+            .shuffled()
+
+        val newWinners = availableEntrants.take(size)
+
+        lottery.winners.addAll(newWinners)
+
         fields["winners"] = lottery.winners
-        updateLottery(fields,lottery.id!!)
+        fields["drawComplete"] = true
+        updateLottery(fields, lottery.id!!)
     }
 }

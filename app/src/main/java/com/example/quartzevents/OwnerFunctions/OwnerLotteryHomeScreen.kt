@@ -57,8 +57,6 @@ fun OwnerLotteryHomeScreen(
     onLotterySelect: (String?) -> Unit,
     onUpdateLottery: () -> Unit
 ){
-    val campRepo = remember { CampsiteRepoMain() }
-    val campsites = campRepo.getAllCamsites()
     val lotRepo = remember { LotteryRepository() }
     val lotteries = lotRepo.getAllLotteries()
     var campInfo: MutableList<MutableMap<Pair<String,String>,MutableList<String>>> = mutableListOf<MutableMap<Pair<String,String>,MutableList<String>>>()

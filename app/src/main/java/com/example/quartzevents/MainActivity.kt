@@ -173,6 +173,7 @@ fun QuartzEventsApp() {
 
 
             if (currentProfile?.role == "owner") {
+                CheckLotteries()
                 if (editingCampsite != null) {
                     RegisterCampsite(
                         onBack = { editingCampsite = null },
@@ -216,6 +217,7 @@ fun QuartzEventsApp() {
 
                 } else if (selectedLotteryId != null && isUpdatingLottery1) {
                     val lottery = lotRepo.getLottery(selectedLotteryId!!)
+                    Log.d("Owner?",(lottery?.creatorId == currentProfile!!.uid).toString())
                     if (lottery?.creatorId == currentProfile!!.uid) {
                         LotteryUpdateScreen1(
                             profile = currentProfile!!,
@@ -361,32 +363,55 @@ private fun SearchCampsitesButton(
  * registration.
  */
 @Composable
-private fun CheckLotteries(){
+private fun CheckLotteries() {
     val lotRepo = remember { LotteryRepository() }
-    val lotteries = lotRepo.getAllLotteries()
-    val userRepo = remember { UserRepoMain() }
-    val users = userRepo.getAllUsers()
-    val today = Date(LocalDate.now(ZoneOffset.UTC).toString()) // get current date in UTC
-    if (lotteries.isNotEmpty()) {
-        lotteries.forEach { item -> // check each lottery in the collection
-            if (Date(item.registrationEnd).isEqual(today) || Date(item.registrationEnd).isBefore(today)) {
-                if (item.creatorId != null) {
-                    lotRepo.selectWinner(item.creatorId,item)
-                    val lottery = lotRepo.getLottery(item.id!!)
-                    users.forEach { user ->
-                        if (lottery?.winners?.contains(user.uid) == true ) {
-                            val winNotif = lottery.getWinNotif(user.uid, item.creatorId)
-                        } else if (lottery?.entrants?.contains(user.uid) == true) {
-                            val loseNotif = lottery.getLoseNotif(user.uid,item.creatorId)
-                        }
-                    }
-
-                } else {
-                    throw Error("Could Not Parse Owner Id")
-                }
+    when {
+        lotRepo.isLoading -> {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
             }
         }
-    } else {
-        throw Error("No Lotteries Found.")
+
+        lotRepo.errorMessage != null -> {
+            Text(
+                text = lotRepo.errorMessage ?: "Unable to load lotteries"
+            )
+        }
+
+        else -> {
+            val lotteries = lotRepo.getAllLotteries()
+
+            val userRepo = remember { UserRepoMain() }
+            val users = userRepo.getAllUsers()
+            val today = Date(LocalDate.now(ZoneOffset.UTC).toString()) // get current date in UTC
+            if (lotteries.isNotEmpty()) {
+                lotteries.forEach { item -> // check each lottery in the collection
+                    if (!item.drawComplete && Date(item.registrationEnd).isEqual(today) || !item.drawComplete && Date(item.registrationEnd).isBefore(
+                            today
+                        )
+                    ) {
+                        if (item.creatorId != null) {
+                            lotRepo.selectWinner(item.creatorId, item)
+                            val lottery = lotRepo.getLottery(item.id!!)
+                            users.forEach { user ->
+                                if (lottery?.winners?.contains(user.uid) == true) {
+                                    val winNotif = lottery.getWinNotif(user.uid, item.creatorId)
+                                } else if (lottery?.entrants?.contains(user.uid) == true) {
+                                    val loseNotif = lottery.getLoseNotif(user.uid, item.creatorId)
+                                }
+                            }
+
+                        } else {
+                            throw Error("Could Not Parse Owner Id")
+                        }
+                    }
+                }
+            } else {
+                throw Error("No Lotteries Found.")
+            }
+        }
     }
 }

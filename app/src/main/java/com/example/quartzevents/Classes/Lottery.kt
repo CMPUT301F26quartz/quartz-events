@@ -18,21 +18,9 @@ class Lottery(
     val creatorId: String? =null,
     var entrants: MutableList<String> = mutableListOf(),
     var winNum: Int? =null,
-    var winners: MutableList<String> = mutableListOf()
+    var winners: MutableList<String> = mutableListOf(),
+    var drawComplete: Boolean = false
 ) {
-
-
-    fun addContestant(contestant: Entrant) {
-        entrants.add(contestant.uid)
-    }
-
-    fun removeContestant(contestant: Entrant) {
-        entrants.remove(contestant.uid)
-    }
-
-    fun clearContestantList() {
-        entrants.clear()
-    }
 
 
     fun getWinNotif(winnerId: String, ownerId: String): Notification {

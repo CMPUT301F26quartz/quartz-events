@@ -63,23 +63,10 @@ fun EntrantSearchScreen(profile: UserProfile, onBack: () -> Unit) {
     }
 
     val campsiteId = selectedCampsiteId
-    var isViewingLotteries by rememberSaveable() {mutableStateOf(false)}
     var isViewingLotDetail by rememberSaveable() {mutableStateOf(false)}
     var isViewingLotStatus by rememberSaveable() {mutableStateOf(false)}
     if (campsiteId != null) {
-        if(isViewingLotteries){
-            ActiveLotteriesScreen(
-                campsiteId,
-                onLotSelect = {id -> selectedLotteryId = id},
-                onLotClick = {
-                    isViewingLotDetail = true
-                    isViewingLotteries = false
-                },
-                onBack = {
-                    isViewingLotteries = false
-                }
-            )
-        } else if (isViewingLotDetail && selectedLotteryId != null) {
+         if (isViewingLotDetail && selectedLotteryId != null) {
             LotteryDetailScreen(
                 selectedLotteryId!!,
                 profile.uid,
@@ -90,19 +77,21 @@ fun EntrantSearchScreen(profile: UserProfile, onBack: () -> Unit) {
             LotteryStatusScreen(
                 selectedLotteryId!!,
                 profile.uid,
-                onBack = { isViewingLotStatus = false; isViewingLotDetail }
+                onRemove = { isViewingLotStatus = false; selectedLotteryId = null; selectedCampsiteId = null},
+                onBack = { isViewingLotStatus = false; isViewingLotDetail = true }
             )
         } else {
             CampsiteDetailsScreen(
                 campsiteId,
                 onClick = {
-                    isViewingLotteries = true
+                    id -> selectedLotteryId = id
+                    isViewingLotDetail = true
                 },
                 onBack = { selectedCampsiteId = null },
                 repository = repository
             )
-            return
         }
+        return
     }
 
     if (page == SearchPage.FILTERS) {
