@@ -1,9 +1,11 @@
 package com.example.quartzevents.Repositories
 
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import com.example.quartzevents.EntrantFunctions.CampsiteInfo
 import com.example.quartzevents.EntrantFunctions.readCampsite
+import com.example.quartzevents.Classes.Rating
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Source
@@ -20,9 +22,20 @@ class CampsiteInfoRepository {
     private val campsitesRef = db.collection("campsites")
     private val _campsites = mutableStateListOf<CampsiteInfo>()
 
+    private var averageRatings by mutableStateOf<Map<String, Double?>>(emptyMap())
     /** The live campsite list, sorted by name and observed by Compose. */
-    val campsites: List<CampsiteInfo>
-        get() = _campsites
+    val campsites: List<CampsiteInfo> by derivedStateOf {
+        _campsites.map { site ->
+            if (site.id in averageRatings) site.copy(rating = averageRatings[site.id]) else site
+        }
+    }
+
+    private val reviews = ReviewRepository()
+    private val ratingsListener = db.collection("ratings").addSnapshotListener { snapshot, _ ->
+        averageRatings = snapshot?.toObjects(Rating::class.java).orEmpty()
+            .groupBy { it.campsiteId }
+            .mapValues { (_, ratings) -> reviews.calculateAverageRating(ratings) }
+    }
 
     /** Whether the initial campsite list is still loading. */
     var isLoading by mutableStateOf(true)
@@ -71,5 +84,6 @@ class CampsiteInfoRepository {
     /** Removes the live list listener when its owning page leaves the composition. */
     fun stopListening() {
         listener.remove()
+        ratingsListener.remove()
     }
 }

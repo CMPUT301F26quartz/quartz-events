@@ -15,7 +15,7 @@ import com.example.quartzevents.Repositories.CampsiteInfoRepository
 /**
  * Extracts a campsite document ID from a quartz://campsite/{id} link.
  *
- * @param link The campsite link supplied by a future QR scanner.
+ * @param link The campsite link encoded in a promotional QR code.
  * @return The document ID, or null when the link format is invalid.
  */
 internal fun campsiteIdFromLink(link: String): String? {
@@ -30,7 +30,7 @@ internal fun campsiteIdFromLink(link: String): String? {
 /**
  * Displays campsite details from a promotional link for US 01.12.01.
  *
- * This is a standalone entry point. QR scanning and external link routing are not connected yet.
+ * The in-app scanner reuses the same parser and opens details through entrant search.
  *
  * @param link A link in the form quartz://campsite/{id}.
  * @param onBack Returns to the caller when leaving the details page.

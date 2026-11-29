@@ -1,5 +1,6 @@
 package com.example.quartzevents.EntrantFunctions
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,6 +22,8 @@ fun MyReservationsScreen(onBack: () -> Unit) {
     }
     var loading by remember { mutableStateOf(true) }
     var message by remember { mutableStateOf("") }
+    val downloadCsv = rememberReservationCsvDownload { message = "Could not save the CSV. Please try again." }
+    BackHandler(onBack = onBack)
     var showPast by remember { mutableStateOf(false) }
     var cancelling by remember { mutableStateOf(false) }
 
@@ -109,6 +112,7 @@ fun MyReservationsScreen(onBack: () -> Unit) {
                             Text("Check-out: ${reservation.endDate}")
                             Text("Guests: ${reservation.guests}")
                             Text("Status: ${reservation.status}")
+                            OutlinedButton(onClick = { downloadCsv(reservation) }) { Text("Download CSV") }
 
                             if (
                                 !showPast &&

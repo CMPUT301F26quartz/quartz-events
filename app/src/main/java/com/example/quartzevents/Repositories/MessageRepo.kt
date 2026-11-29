@@ -4,11 +4,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.example.quartzevents.Classes.Reservation
+import com.example.quartzevents.Messaging.confirmationNotice
+import com.example.quartzevents.Messaging.drawNotices
 import com.example.quartzevents.Classes.Notification
 import com.example.quartzevents.Classes.DirectMessage
 import com.example.quartzevents.Classes.Message
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.Filter
 import com.google.firebase.firestore.Query
 import com.google.firebase.firestore.firestore
 import com.google.firebase.auth.FirebaseAuth
@@ -24,15 +28,15 @@ import kotlinx.coroutines.sync.withLock
 
 internal data class RecipientOption(val id: String, val site: String, val label: String)
 
-class MessageRepo private constructor(messagesRef: Query, personalMailbox: Boolean) {
-    constructor() : this(Firebase.firestore.collection("messages"), personalMailbox = false)
+class MessageRepo private constructor(messagesRef: Query, inboxUid: String? = null, adminLogs: Boolean = false) {
+    constructor() : this(Firebase.firestore.collection("messages"), adminLogs = true)
 
     companion object {
         /** Subscribe only to this user's sent or received messages. */
         fun mailboxFor(uid: String, sent: Boolean): MessageRepo {
             val field = if (sent) "senderId" else "receiverId"
             return MessageRepo(Firebase.firestore.collection("messages")
-                .whereEqualTo(field, uid), personalMailbox = true)
+                .whereEqualTo(field, uid), inboxUid = if (sent) null else uid)
         }
 
         /** Reads only the open compose tab, using the signed-in user's scoped queries. */
@@ -48,8 +52,9 @@ class MessageRepo private constructor(messagesRef: Query, personalMailbox: Boole
                 for ((siteId, stays) in bySite) {
                     if (siteId.isNullOrBlank() || '/' in siteId) continue
                     val site = sites.document(siteId).get(Source.SERVER).await()
-                    val contact = site.getString("ownerId")?.takeIf { it.isNotBlank() && it != uid } ?: continue
-                    for (stay in stays) options += reservationOption(stay, site, contact)
+                    val ownerId = site.getString("ownerId")
+                    if (ownerId.isNullOrBlank() || ownerId == uid) continue
+                    for (stay in stays) options += reservationOption(stay, site)
                 }
             } else {
                 val mine = sites.whereEqualTo("ownerId", uid).get(Source.SERVER).await()
@@ -65,8 +70,10 @@ class MessageRepo private constructor(messagesRef: Query, personalMailbox: Boole
                         "reservation" -> {
                             val stays = bookings.whereEqualTo("campsiteId", site.id).get(Source.SERVER).await()
                             for (stay in stays) {
-                                val entrant = stay.getString("entrantId")?.takeIf { it.isNotBlank() && it != uid } ?: continue
-                                options += reservationOption(stay, site, stay.getString("entrantName").orEmpty().ifBlank { entrant })
+                                val entrantId = stay.getString("entrantId")
+                                if (entrantId.isNullOrBlank() || entrantId == uid) continue
+                                val entrantName = stay.getString("entrantName").orEmpty().ifBlank { "Entrant" }
+                                options += reservationOption(stay, site, entrantName)
                             }
                         }
                     }
@@ -75,9 +82,16 @@ class MessageRepo private constructor(messagesRef: Query, personalMailbox: Boole
             return options.sortedBy { it.label.lowercase() }
         }
 
-        private fun reservationOption(stay: DocumentSnapshot, site: DocumentSnapshot, contact: String) =
-            RecipientOption(stay.id, "", listOfNotNull(contact, site.getString("name") ?: site.id,
-                stay.getString("startDate"), stay.id).joinToString(" · "))
+        private fun reservationOption(stay: DocumentSnapshot, site: DocumentSnapshot, entrantName: String? = null): RecipientOption {
+            val campsite = site.getString("name").orEmpty().ifBlank { "Campsite" }
+            val start = stay.getString("startDate")?.takeIf { it.isNotBlank() }
+            val parts = if (entrantName == null) {
+                listOfNotNull(campsite, start, "Campsite owner")
+            } else {
+                listOfNotNull(entrantName, campsite, start)
+            }
+            return RecipientOption(stay.id, "", parts.joinToString(" · "))
+        }
 
         private val lotteryAccess = Mutex()
 
@@ -138,7 +152,7 @@ class MessageRepo private constructor(messagesRef: Query, personalMailbox: Boole
             }.await()
         }
 
-        internal suspend fun sendReservationMessage(id: String, requestId: String, body: String): Int =
+        internal suspend fun sendReservationMessage(id: String, requestId: String, body: String, replyRecipient: String? = null): Int =
             sendOnce(requestId, body, "Reservations/$id") { tx, uid, text ->
                 val db = Firebase.firestore
                 val booking = tx.get(db.collection("Reservations").document(id))
@@ -152,6 +166,7 @@ class MessageRepo private constructor(messagesRef: Query, personalMailbox: Boole
                     else -> error("This reservation does not belong to your account.")
                 }
                 check(!receiver.isNullOrBlank() && receiver != uid) { "No linked reservation contact." }
+                check(replyRecipient == null || receiver == replyRecipient) { "The contact for this reservation has changed. Start a new message." }
                 val sender = tx.get(db.collection("users").document(uid)).getString("name") ?: uid
                 tx.set(db.collection("messages").document(), mapOf(
                     "type" to "direct", "senderId" to uid, "senderName" to sender, "receiverId" to receiver,
@@ -215,6 +230,56 @@ class MessageRepo private constructor(messagesRef: Query, personalMailbox: Boole
             else -> error.localizedMessage ?: "Could not send. Please retry."
         }
     }
+
+    // Read the same source records for the recipient's inbox and the admin log.
+    private val results = mutableStateListOf<Notification>()
+    private val confirmations = mutableStateListOf<Notification>()
+    private var drawError by mutableStateOf<String?>(null)
+    private var reservationError by mutableStateOf<String?>(null)
+    val resultsError: String? get() = drawError ?: reservationError
+
+    private val draws = Firebase.firestore.collection("Lotteries")
+    private val resultQuery = when {
+        adminLogs -> draws
+        inboxUid != null -> draws.where(Filter.or(
+            Filter.equalTo("creatorId", inboxUid),
+            Filter.arrayContains("entrants", inboxUid),
+            Filter.arrayContains("winners", inboxUid),
+            Filter.arrayContains("resultRecipients", inboxUid)
+        ))
+        else -> null
+    }
+    private val resultListener = resultQuery?.addSnapshotListener { snapshot, error ->
+        drawError = if (error == null) null else "Couldn't load lottery results."
+        results.clear()
+        for (doc in snapshot?.documents.orEmpty()) {
+            fun users(field: String) = (doc.get(field) as? List<*>).orEmpty()
+                .mapNotNull { memberId(it, "users", "uid") }.toSet()
+            val winners = users("winners")
+            val drawnAt = doc.getTimestamp("drawnAt")
+            val complete = doc.getBoolean("drawComplete") ?: (winners.isNotEmpty() || drawnAt != null)
+            if (complete) {
+                val entrants = users(if (doc.contains("resultRecipients")) "resultRecipients" else "entrants")
+                results += drawNotices(doc.id, doc.getString("name") ?: doc.id, doc.getString("creatorId"),
+                    entrants, winners, drawnAt, inboxUid)
+            }
+        }
+    }
+
+    private val bookings = Firebase.firestore.collection("Reservations")
+    private val bookingQuery = when {
+        adminLogs -> bookings
+        inboxUid != null -> bookings.whereEqualTo("entrantId", inboxUid)
+        else -> null
+    }
+    private val confirmationListener = bookingQuery?.addSnapshotListener { snapshot, error ->
+        reservationError = if (error == null) null else "Couldn't load reservation confirmations."
+        confirmations.clear()
+        for (doc in snapshot?.documents.orEmpty()) {
+            doc.toObject(Reservation::class.java)?.confirmationNotice(doc.id)?.let { confirmations.add(it) }
+        }
+    }
+
     private val _messages = mutableStateListOf<Message>()
 
     var isLoading by mutableStateOf(true)
@@ -225,8 +290,7 @@ class MessageRepo private constructor(messagesRef: Query, personalMailbox: Boole
 
     private val listener: ListenerRegistration = messagesRef.addSnapshotListener { snapshot, error ->
         isLoading = false
-        // Personal inboxes reflect the current query snapshot, including removed messages.
-        if (personalMailbox) _messages.clear()
+        _messages.clear()
         if (error != null) {
             errorMessage = "Couldn't load messages. Please retry."
             return@addSnapshotListener
@@ -246,14 +310,16 @@ class MessageRepo private constructor(messagesRef: Query, personalMailbox: Boole
     /** Removes the live list listener when its owning page leaves the composition. */
     fun stopListening() {
         listener.remove()
+        resultListener?.remove()
+        confirmationListener?.remove()
     }
 
     fun getAllMessages():List<Message>{
-        return _messages
+        return _messages + results + confirmations
     }
 
     fun getAllNotifications():List<Notification>{
-        return _messages.filterIsInstance<Notification>()
+        return _messages.filterIsInstance<Notification>() + results + confirmations
     }
 
     fun getAllDirectMessages():List<DirectMessage>{
