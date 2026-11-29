@@ -58,11 +58,10 @@ fun LotteryUpdateScreen1(
     onBack: () -> Unit
 ) {
     val campRepo = remember { CampsiteRepoMain() }
-    var campsites = campRepo.getAllCamsites()
     val ownerSites = campRepo.getOwnerCampsites(profile.uid)
     val lotRepo = remember { LotteryRepository() }
     val lottery = lotRepo.getLottery(lotteryId!!)
-    var selectedSites by remember { mutableStateOf("") }
+    var selectedSites by remember { mutableStateOf(lottery?.campsites?.joinToString { " " } ?: "") }
 
 
 
@@ -132,7 +131,6 @@ fun LotteryUpdateScreen1(
                     itemsIndexed(ownerSites) { index, site ->
                         SiteUpdateNameListing( // call composable function that builds each lottery display
                             selectedSites,
-                            lottery = lottery,
                             site = site,
                             onAddSite = { selectedSites = it },
                             onRemoveSite = { selectedSites = it }
@@ -171,7 +169,6 @@ fun LotteryUpdateScreen1(
 @Composable
 fun SiteUpdateNameListing(
     siteIds: String,
-    lottery: Lottery?,
     site: Campsite,
     onAddSite: (String) -> Unit,
     onRemoveSite: (String) -> Unit
