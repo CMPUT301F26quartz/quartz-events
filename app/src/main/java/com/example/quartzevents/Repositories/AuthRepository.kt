@@ -57,7 +57,6 @@ class AuthRepository {
     fun login(
         email: String = "",
         password: String = "",
-        deviceId: String = "",
         onResult: (Boolean, String?) -> Unit
     ) {
         if(email != "") {
@@ -69,9 +68,6 @@ class AuthRepository {
                     onResult(false, exception.message)
                 }
 
-        }
-        else if(deviceId!=""){
-            onResult(true, null)
         }
 
     }
