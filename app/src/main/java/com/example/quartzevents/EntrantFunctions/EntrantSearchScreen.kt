@@ -20,7 +20,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.quartzevents.LotteryFunctions.ActiveLotteriesScreen
 import com.example.quartzevents.LotteryFunctions.LotteryDetailScreen
 import com.example.quartzevents.LotteryFunctions.LotteryStatusScreen
 import com.example.quartzevents.Repositories.CampsiteInfoRepository
