@@ -144,6 +144,8 @@ internal fun CampsiteDetailsContent(campsite: CampsiteInfo, onClick: () -> Unit)
             Text("★ ${campsite.rating} / 5",
                 color = darkGreen, fontSize = 18.sp)
         }
+        // US 01.13.01 and US 01.13.02
+        RatingReviewSection(campsite.id)
     }
 
 }
