@@ -242,7 +242,7 @@ fun LotteryStatusScreen (
         ) {
             OutlinedButton( // referenced https://kotlinlang.org/api/compose-multiplatform/material3/androidx.compose.material3/-outlined-button.html for implementation
                 onClick = {
-                    lottery.remove_contestant(entrant)
+                    lottery.removeContestant(entrant)
                 },
                 border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
             ) {

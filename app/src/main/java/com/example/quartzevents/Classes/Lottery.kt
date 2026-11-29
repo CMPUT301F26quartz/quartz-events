@@ -22,15 +22,15 @@ class Lottery(
 ) {
 
 
-    fun add_contestant(contestant: Entrant) {
+    fun addContestant(contestant: Entrant) {
         entrants.add(contestant.uid)
     }
 
-    fun remove_contestant(contestant: Entrant) {
+    fun removeContestant(contestant: Entrant) {
         entrants.remove(contestant.uid)
     }
 
-    fun clear_contestant_list() {
+    fun clearContestantList() {
         entrants.clear()
     }
 

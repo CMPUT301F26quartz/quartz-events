@@ -218,7 +218,7 @@ fun LotteryDetailScreen (
                     ) {
                         Button(
                             onClick = {
-                                lottery.add_contestant(entrant)
+                                lottery.addContestant(entrant)
                                 onAddClick()
                             },
                             colors = ButtonDefaults.buttonColors(
