@@ -10,6 +10,10 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 
+/**
+ * uploads an image to ImgBB.
+ * returns the image URL or null if it fails.
+ */
 suspend fun uploadToImgBB(context: Context, imageUri: Uri): String? = withContext(Dispatchers.IO) {
     try {
         val bytes = context.contentResolver.openInputStream(imageUri)?.readBytes() ?: return@withContext null

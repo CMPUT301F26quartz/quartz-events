@@ -28,6 +28,11 @@ private val QuartzGreen = Color(0xFF254D3C)
 private val QuartzWhite = Color(0xFFFFFFFF)
 private val QuartzCream = Color(0xFFF7F5ED)
 
+
+/**
+ * Shows the owner's home screen with their registered campsites.
+ * Allows the owner to add campsites, view details, and access lotteries.
+ */
 @Composable
 
 fun OwnerHomeScreen (

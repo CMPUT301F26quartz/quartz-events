@@ -1,6 +1,5 @@
 package com.example.quartzevents.OwnerFunctions
 
-import android.R.attr.description
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -131,7 +130,7 @@ fun RegisterCampsite(
                     fontSize = 14.sp,
                     modifier = Modifier.padding(bottom = 8.dp, start = 8.dp)
                 )
-                OutlinedTextField( // referenced https://kotlinlang.org/api/compose-multiplatform/material3/androidx.compose.material3/-outlined-text-field.html and https://kotlinlang.org/api/compose-multiplatform/material3/androidx.compose.material3/-outlined-text-field-defaults/colors.html
+                OutlinedTextField( 
                     value = campsiteName,
                     onValueChange = { campsiteName = it },
                     placeholder = { Text("Enter", color = Color.Gray) },

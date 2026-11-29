@@ -21,7 +21,13 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.quartzevents.Classes.Campsite
 import com.google.firebase.firestore.FirebaseFirestore
+import androidx.compose.ui.layout.ContentScale
 
+
+/**
+ * Screen for admins to view all campsite images.
+ * Pulls campsites from Firestore and shows a grid of the ones that have images.
+ */
 @Composable
 fun AdminBrowseImagesScreen(back: () -> Unit) {
     var campsitesWithImages by remember { mutableStateOf<List<Campsite>>(emptyList()) }
@@ -32,6 +38,7 @@ fun AdminBrowseImagesScreen(back: () -> Unit) {
             .get()
             .addOnSuccessListener { result ->
                 val list = result.toObjects(Campsite::class.java)
+                //only need campsites that have images
                 campsitesWithImages = list.filter { !it.imageUrl.isNullOrBlank() }
                 isLoading = false
             }
@@ -107,10 +114,11 @@ fun AdminBrowseImagesScreen(back: () -> Unit) {
                         AsyncImage(
                             model = campsite.imageUrl,
                             contentDescription = "Campsite Image",
-                            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                            contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp))
 
                         )
+                        // gets rid of URL and deletes images
                         Button(
                             onClick = {
                                 FirebaseFirestore.getInstance().collection("campsites")
