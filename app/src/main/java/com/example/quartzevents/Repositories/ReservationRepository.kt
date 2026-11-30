@@ -7,6 +7,12 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import java.time.LocalDate
 
+/**
+ * Handles campsite reservations using Firestore.
+ * This class is responsible for creating, loading and cancelling
+ * reservations. It also checks campsite availability to prevent
+ * multiple entrants from booking the same dates.
+ */
 class ReservationRepository {
 
     private val db = FirebaseFirestore.getInstance()
@@ -18,6 +24,12 @@ class ReservationRepository {
 
     private val reservationClaims = db.collection("ReservationClaims")
 
+    /**
+     * Gets all lotteries that the logged-in entrant has won.
+     *
+     * @param onResult Returns the list of won lotteries and their IDs,
+     * or an error message if the request fails.
+     */
     // Get lotteries won by the logged-in entrant.
     fun getWonLotteries(
         onResult: (List<Pair<String, Lottery>>?, String?) -> Unit
@@ -60,6 +72,16 @@ class ReservationRepository {
             }
     }
 
+
+    /**
+     * Gets the list of nights included in a reservation.
+     * The check-out date is not included since the entrant
+     * leaves on that day.
+     *
+     * @param start Check-in date.
+     * @param end Check-out date.
+     * @return List of booked nights.
+     */
     // Return the nights occupied by a reservation.
     // Checkout day is not included.
     private fun getBookedNights(
@@ -77,6 +99,19 @@ class ReservationRepository {
         return nights
     }
 
+    /**
+     * Allows a lottery winner to book a campsite.
+     * Checks the dates, guest count, lottery eligibility and
+     * campsite availability before saving the reservation.
+     *
+     * @param lotteryId ID of the selected lottery.
+     * @param campsiteId ID of the selected campsite.
+     * @param guests Number of guests.
+     * @param startDate Check-in date.
+     * @param endDate Check-out date.
+     * @param onResult Returns whether the booking was successful
+     * along with a confirmation or error message.
+     */
     // Create a reservation for a lottery winner.
     fun makeReservation(
         lotteryId: String,
@@ -219,6 +254,13 @@ class ReservationRepository {
         }
     }
 
+    /**
+     * Loads the entrant's reservations from Firestore
+     * and sorts them by check-in date, newest first.
+     *
+     * @param uid2 Optional ID of the entrant.
+     * @param onResult Returns the list of reservations or an error message.
+     */
     // Get all reservations belonging to the logged-in entrant.
     fun getMyReservations(
         uid2:String = "",
@@ -260,6 +302,16 @@ class ReservationRepository {
             }
     }
 
+    /**
+     * Allows an entrant to cancel their confirmed reservation
+     * if the check-in date has not passed.
+     * Makes the booked nights available again and updates
+     * the reservation status to cancelled.
+     *
+     * @param reservationId ID of the reservation being cancelled.
+     * @param onResult Returns whether the cancellation was successful
+     * along with a result message.
+     */
     // Cancel a reservation and release its booked nights.
     fun cancelReservation(
         reservationId: String,

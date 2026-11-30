@@ -1,9 +1,5 @@
 package com.example.quartzevents
 
-/**
- * Main entry point of the application.
- * Initializes Firebase and launches the app UI.
- */
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -48,7 +44,10 @@ import com.example.quartzevents.EntrantFunctions.EntrantSettingsScreen
 import com.example.quartzevents.OwnerFunctions.ViewLotteryEntrantsScreen
 import com.example.quartzevents.OwnerFunctions.OwnerReservationsScreen
 
-
+/**
+ * Main entry point of the application.
+ * Initializes Firebase and launches the app UI.
+ */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -182,6 +181,7 @@ fun QuartzEventsApp(adminSwitch: UserProfile? = null) {
         currentProfile?.role == "entrant" && isSettingsScreenVisible -> {
             EntrantSettingsScreen(
                 profile = currentProfile!!,
+                // Reload the profile to reflect any changes made in settings.
                 onBack = {
                     repository.getUserProfile(currentProfile!!.uid) { profile, error ->
                         if (profile != null) {
@@ -190,6 +190,7 @@ fun QuartzEventsApp(adminSwitch: UserProfile? = null) {
                         isSettingsScreenVisible = false
                     }
                 },
+                // Reset the screen states and return to log-in after account deletion.
                 onDeleted = {
                     repository.logout()
                     isSettingsScreenVisible = false

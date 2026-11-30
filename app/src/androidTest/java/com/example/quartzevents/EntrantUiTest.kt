@@ -30,6 +30,13 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import com.example.quartzevents.EntrantFunctions.PoliciesScreen
+import com.example.quartzevents.EntrantFunctions.EntrantSettingsScreen
+import com.example.quartzevents.EntrantFunctions.RatingReviewSection
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
 
 /** Entrant interactions for campsite search, promotional codes, and the mailbox. */
 @RunWith(AndroidJUnit4::class)
@@ -213,5 +220,122 @@ class EntrantUiTest {
         val id = campsiteIdFromLink("quartz://campsite/")
 
         assertNull(id)
+    }
+
+    @Test
+    fun policies_screen_displays_guidelines_and_returns_back() {
+        var wentBack = false
+
+        composeTestRule.setContent {
+            QuartzEventsTheme {
+                PoliciesScreen(onBack = { wentBack = true })
+            }
+        }
+
+        composeTestRule.onNodeWithText("App Policies & Guidelines")
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText(
+            "Respect campsite rules", substring = true
+        ).assertExists()
+
+        composeTestRule.onNodeWithText("Back").performClick()
+
+        composeTestRule.runOnIdle {
+            assertTrue(wentBack)
+        }
+
+    }
+
+    @Test
+    fun delete_profile_opens_confirmation_dailog() {
+        composeTestRule.setContent {
+            QuartzEventsTheme {
+                EntrantSettingsScreen(
+                    profile = UserProfile(name = "Alex"),
+                    onBack = {},
+                    onDeleted = {}
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Delete Profile")
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithText("Permanently delete your account?")
+            .assertIsDisplayed()
+        composeTestRule.onNodeWithText("Cancel").performClick()
+
+        composeTestRule.onNodeWithText("Permanently delete your account?")
+            .assertDoesNotExist()
+    }
+
+    @Test
+    fun delete_profile_requires_password() {
+        composeTestRule.setContent {
+            QuartzEventsTheme {
+                EntrantSettingsScreen(
+                    profile = UserProfile(name = "Alex"),
+                    onBack = {},
+                    onDeleted = {}
+                )
+            }
+        }
+        composeTestRule.onNodeWithText("Delete Profile")
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithText("Delete")
+            .assertIsNotEnabled()
+        composeTestRule.onNodeWithText("Password")
+            .performTextInput("camping123")
+        composeTestRule.onNodeWithText("Delete")
+            .assertIsEnabled()
+        composeTestRule.onNodeWithText("Cancel").performClick()
+    }
+
+    @Test
+    fun submit_rating_requires_star_selection() {
+        composeTestRule.setContent {
+            QuartzEventsTheme {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState())
+                ) {
+                    RatingReviewSection("test-campsite")
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText("Submit Rating")
+            .assertIsNotEnabled()
+
+        composeTestRule.onAllNodesWithText("☆")[3]
+            .performScrollTo()
+            .performClick()
+
+        composeTestRule.onNodeWithText("Submit Rating")
+            .assertIsEnabled()
+    }
+
+    @Test
+    fun submit_review_requires_nonblank_text() {
+        composeTestRule.setContent {
+            QuartzEventsTheme {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState())
+                ) {
+                    RatingReviewSection("test-campsite")
+                }
+            }
+        }
+        composeTestRule.onNodeWithText("Submit Review")
+            .assertIsNotEnabled()
+        composeTestRule.onNodeWithText("Your review")
+            .performScrollTo()
+            .performTextInput("   ")
+        composeTestRule.onNodeWithText("Submit Review")
+            .assertIsNotEnabled()
+        composeTestRule.onNodeWithText("Your review")
+            .performTextInput("Beautiful campsite")
+        composeTestRule.onNodeWithText("Submit Review")
+            .assertIsEnabled()
     }
 }
