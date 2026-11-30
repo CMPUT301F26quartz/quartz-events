@@ -197,7 +197,7 @@ fun AdminBrowseProfilesScreen(back: () -> Unit){
                             confirmRemove = true
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color.Red,
+                            containerColor = Color(0xFF911A1A),
                             contentColor = Color.White
                         ),
                         modifier = Modifier

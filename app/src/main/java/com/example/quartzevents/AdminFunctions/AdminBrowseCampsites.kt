@@ -13,6 +13,7 @@
 package com.example.quartzevents.AdminFunctions
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,6 +49,8 @@ import com.example.quartzevents.Repositories.UserRepoMain
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.example.quartzevents.Classes.Campsite
+import com.example.quartzevents.EntrantFunctions.CampsiteDetailsScreen
+import com.example.quartzevents.Repositories.CampsiteInfoRepository
 
 @Composable
 fun AdminBrowseCampsitesScreen(back: () -> Unit){
@@ -60,160 +63,175 @@ fun AdminBrowseCampsitesScreen(back: () -> Unit){
     var confirmRemove by remember{ mutableStateOf(false) }
     var thisCampsite by remember { mutableStateOf<Campsite?>(null) }
     var showConfirmed by remember { mutableStateOf(false) }
+    var seeDetails by remember { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFFF8F6ED))
-            .safeDrawingPadding()
-            .imePadding(),
-    ){
-        //Banner Title
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(150.dp)
-                .background(Color(0xFF254D3C)),
-            contentAlignment = Alignment.CenterStart
-        ) {
-            Row() {
-                //back button, leads back to AdminDashboard
-                TextButton(onClick = back) {
-                    Text(
-                        text = "<",
-                        color = Color(0xFFFFFFFF),
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 14.dp)
-                    )
-                }
-                Text(
-                    text = "Manage Campsites",
-                    color = Color(0xFFFFFFFF),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .padding(vertical = 8.dp, horizontal = 5.dp)
-                )
-            }
-        }//end Banner Box
-
-        //Title 2
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = "Registered Campsites",
-            color = Color(0xFF244D3D),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-
-        //deleting a campsite
-        if (confirmRemove && thisCampsite != null) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-            VarifyRemoveCampsite(
-                thisCampsite,
-                confirm = {
-                    deleteCampsiteReservations(thisCampsite!!.id)
-                    campsiteRepository.deleteCampsite(thisCampsite!!.id)
-                    confirmRemove = false
-                    showConfirmed = true },
-                cancel = {
-                    confirmRemove = false
-                }
-            )
-            }
-
-        }
-        if (showConfirmed) {
-            DeleteCampsiteConfirmed(onOkay = { showConfirmed = false })
-        }
-        //end deleting a campsite
+    val repo = remember { CampsiteInfoRepository() }
+    if(seeDetails){
+        CampsiteDetailsScreen(thisCampsite!!.id, onClick = {  }, onBack = {seeDetails=false}, repo)
+    }
+    else {
 
         Column(
-            modifier = Modifier.fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0xFFF8F6ED))
+                .safeDrawingPadding()
+                .imePadding(),
         ) {
-            for(campsite in campsites){
-                //finding campsite owner
-                var ownerName:String? = null
-                for(owner in owners){
-                    if(owner.uid == campsite.ownerId){
-                        ownerName = owner.name
-                    }
-                }
-
-                //drawing one box for the campsite's data to be written in
-                Box(
-                    modifier = Modifier
-                        .size(350.dp, 120.dp)
-                        .background(color = Color(0xFFD9D9D9), shape = RoundedCornerShape(10.dp))
-                ) {
-                    Column {
-                        //Campsite name
+            //Banner Title
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(150.dp)
+                    .background(Color(0xFF254D3C)),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Row() {
+                    //back button, leads back to AdminDashboard
+                    TextButton(onClick = back) {
                         Text(
-                            text = campsite.name,
+                            text = "<",
+                            color = Color(0xFFFFFFFF),
+                            style = MaterialTheme.typography.headlineLarge,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            modifier = Modifier.padding(start = 15.dp, top = 15.dp)
-                        )
-                        //campsite location
-                        Text(
-                            text = campsite.location,
-                            fontSize = 15.sp,
-                            modifier = Modifier.padding(start = 15.dp, top = 5.dp)
-                        )
-                        Spacer(modifier = Modifier.height(3.dp))
-                        Text(
-                            text = "Owner: $ownerName",
-                            fontSize = 15.sp,
-                            modifier = Modifier.padding(start = 15.dp, top = 5.dp)
+                            modifier = Modifier.padding(horizontal = 14.dp)
                         )
                     }
-
-                    //view details
                     Text(
-                        //TODO: make "View Details" work
-                        //TODO: lead to opening the details page
-                        text = "View Details >>",
-                        textDecoration = TextDecoration.Underline,
+                        text = "Manage Campsites",
+                        color = Color(0xFFFFFFFF),
+                        style = MaterialTheme.typography.headlineMedium,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(start = 15.dp, bottom = 5.dp),
-                        color = Color(0xFF324CA8)
+                            .padding(vertical = 8.dp, horizontal = 5.dp)
                     )
-                    //remove button
-                    Button(
-                        onClick = {
-                            thisCampsite = campsite
-                            confirmRemove = true
+                }
+            }//end Banner Box
+
+            //Title 2
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = "Registered Campsites",
+                color = Color(0xFF244D3D),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+
+            //deleting a campsite
+            if (confirmRemove && thisCampsite != null) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    VarifyRemoveCampsite(
+                        thisCampsite,
+                        confirm = {
+                            deleteCampsiteReservations(thisCampsite!!.id)
+                            campsiteRepository.deleteCampsite(thisCampsite!!.id)
+                            confirmRemove = false
+                            showConfirmed = true
                         },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFF911A1A),
-                            contentColor = Color.White
-                        ),
-                        modifier = Modifier
-                            .padding(end = 10.dp, bottom = 5.dp)
-                            .align(Alignment.BottomEnd)
-                            .width(98.dp)
-                            .height(35.dp)
-                    ) {
-                        Text(text = "Remove")
+                        cancel = {
+                            confirmRemove = false
+                        }
+                    )
+                }
+
+            }
+            if (showConfirmed) {
+                DeleteCampsiteConfirmed(onOkay = { showConfirmed = false })
+            }
+            //end deleting a campsite
+
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                for (campsite in campsites) {
+                    //finding campsite owner
+                    var ownerName: String? = null
+                    for (owner in owners) {
+                        if (owner.uid == campsite.ownerId) {
+                            ownerName = owner.name
+                        }
                     }
-                }//end box
-                Spacer(modifier = Modifier.height(10.dp))
 
-            }//end loop
+                    //drawing one box for the campsite's data to be written in
+                    Box(
+                        modifier = Modifier
+                            .size(350.dp, 120.dp)
+                            .background(
+                                color = Color(0xFFD9D9D9),
+                                shape = RoundedCornerShape(10.dp)
+                            )
+                    ) {
+                        Column {
+                            //Campsite name
+                            Text(
+                                text = campsite.name,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 20.sp,
+                                modifier = Modifier.padding(start = 15.dp, top = 15.dp)
+                            )
+                            Spacer(modifier = Modifier.height(3.dp))
+                            //campsite location
+                            Text(
+                                text = campsite.location,
+                                fontSize = 15.sp,
+                                modifier = Modifier.padding(start = 15.dp)
+                            )
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(
+                                text = "Owner: $ownerName",
+                                fontSize = 15.sp,
+                                modifier = Modifier.padding(start = 15.dp)
+                            )
+                        }
 
-        }
+                        //view details
+                        Text(
+                            text = "View Details >>",
+                            textDecoration = TextDecoration.Underline,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(start = 15.dp, bottom = 5.dp)
+                                .clickable {
+                                    seeDetails = true
+                                    thisCampsite = campsite
+                                },
+                            color = Color(0xFF324CA8)
+                        )
+                        //remove button
+                        Button(
+                            onClick = {
+                                thisCampsite = campsite
+                                confirmRemove = true
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF911A1A),
+                                contentColor = Color.White
+                            ),
+                            modifier = Modifier
+                                .padding(end = 10.dp, bottom = 5.dp)
+                                .align(Alignment.BottomEnd)
+                                .width(98.dp)
+                                .height(35.dp)
+                        ) {
+                            Text(text = "Remove")
+                        }
+                    }//end box
+                    Spacer(modifier = Modifier.height(10.dp))
 
-    }//end screen column
+                }//end loop
 
+            }
+
+        }//end screen column
+
+    }
 
 }
