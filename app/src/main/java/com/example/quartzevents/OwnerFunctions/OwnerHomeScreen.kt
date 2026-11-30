@@ -105,15 +105,11 @@ fun OwnerHomeScreen (
                 .fillMaxSize()
                 .padding(24.dp)
         ) {
-            HomeMessages(profile.uid, onOpen = onMessages)
-            Text(
-                fontSize = 22.sp,
-                text = "Your registered Campsites",
-                color = QuartzGreen,
-                fontWeight = FontWeight.Bold
-
-
-            )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Your registered Campsites", Modifier.weight(1f), fontSize = 22.sp,
+                    color = QuartzGreen, fontWeight = FontWeight.Bold)
+                HomeMessages(profile.uid, onOpen = onMessages)
+            }
             Spacer(
                 modifier = Modifier
                     .height(24.dp)

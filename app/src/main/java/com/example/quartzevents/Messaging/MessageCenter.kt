@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -26,34 +26,11 @@ import com.example.quartzevents.Repositories.MessageRepo
 import com.example.quartzevents.EntrantFunctions.rememberReservationCsvDownload
 import com.example.quartzevents.LotteryFunctions.LotteryResultsDisplay
 import com.example.quartzevents.model.UserProfile
-import com.example.quartzevents.ui.theme.Beige1
+import com.example.quartzevents.ui.QuartzPage
 import com.example.quartzevents.ui.theme.Green1
-
-private val mailColors = lightColorScheme(primary = Green1, surface = Beige1,
-    secondaryContainer = Green1, onSecondaryContainer = Color.White)
 
 /** Stores the inbox IDs already seen by each account on this device. */
 private fun Context.inboxHistory() = getSharedPreferences("seen_inbox_messages", Context.MODE_PRIVATE)
-
-/** Provides the shared toolbar and inset padding for mailbox screens. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun MailPage(title: String, onBack: () -> Unit, action: @Composable RowScope.() -> Unit,
-                      content: @Composable ColumnScope.() -> Unit) {
-    MaterialTheme(colorScheme = mailColors, typography = MaterialTheme.typography) {
-        Surface(Modifier.fillMaxSize()) {
-            Column {
-                TopAppBar(title = { Text(title, fontWeight = FontWeight.SemiBold) }, navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-                }, actions = action, colors = TopAppBarDefaults.topAppBarColors(containerColor = Green1,
-                    titleContentColor = Color.White, navigationIconContentColor = Color.White, actionIconContentColor = Color.White))
-                Column(Modifier.align(Alignment.CenterHorizontally).widthIn(max = 680.dp).fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                    .imePadding(), content = content)
-            }
-        }
-    }
-}
 
 /**
  * Displays the signed-in user's inbox, sent messages, and reservation receipts.
@@ -110,7 +87,7 @@ fun MessageCenter(profile: UserProfile, onBack: () -> Unit, onAddCampsite: () ->
         if (sent && it.broadcastId.isNotBlank()) "broadcast/" + it.broadcastId else "message/" + it.documentId
     }
     BackHandler(onBack = onBack)
-    MailPage("Messages", onBack, action = {
+    QuartzPage("Messages", onBack, action = {
         IconButton(onClick = { replyId = null; newMessage = true }) { Icon(Icons.Default.Edit, "Compose new message") }
     }) {
         PrimaryTabRow(selectedTabIndex = if (sent) 1 else 0) {
@@ -195,13 +172,13 @@ internal fun HomeMessages(uid: String, notificationsEnabled: Boolean = true, onO
 /** Keeps the same mailbox action available in both read and unread states. */
 @Composable
 internal fun InboxButton(hasUnread: Boolean, onOpen: () -> Unit) {
-    Box {
-        OutlinedButton(onClick = onOpen, modifier = Modifier.semantics {
-            if (hasUnread) stateDescription = "New messages"
-        }) { Text("Messages") }
-        if (hasUnread) {
-            Badge(modifier = Modifier.align(Alignment.TopEnd).offset(x = (-2).dp, y = 5.dp),
-                containerColor = Color(0xFFBA1A1A))
+    IconButton(onClick = onOpen, modifier = Modifier.semantics {
+        if (hasUnread) stateDescription = "New messages"
+    }) {
+        BadgedBox(badge = {
+            if (hasUnread) Badge(containerColor = Color(0xFFBA1A1A))
+        }) {
+            Icon(Icons.Outlined.Email, contentDescription = "Messages", tint = Green1)
         }
     }
 }

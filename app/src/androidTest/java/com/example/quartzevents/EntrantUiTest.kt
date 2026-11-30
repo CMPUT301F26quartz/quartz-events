@@ -15,6 +15,8 @@ import com.example.quartzevents.EntrantFunctions.CampsiteInfo
 import com.example.quartzevents.EntrantFunctions.EntrantFilterScreen
 import com.example.quartzevents.EntrantFunctions.EntrantSearchResultsScreen
 import com.example.quartzevents.EntrantFunctions.EntrantSearchScreen
+import com.example.quartzevents.EntrantFunctions.MakeReservationScreen
+import com.example.quartzevents.EntrantFunctions.MyReservationsScreen
 import com.example.quartzevents.EntrantFunctions.campsiteIdFromLink
 import com.example.quartzevents.model.UserProfile
 import com.example.quartzevents.Classes.Message
@@ -38,13 +40,32 @@ class EntrantUiTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
+    fun reservation_pages_support_back_navigation_and_history_tabs() {
+        val showForm = mutableStateOf(true)
+        var returned = false
+        composeTestRule.setContent {
+            QuartzEventsTheme {
+                if (showForm.value) MakeReservationScreen(onBack = { showForm.value = false }, onReservationCreated = {})
+                else MyReservationsScreen(onBack = { returned = true })
+            }
+        }
+        composeTestRule.onNodeWithText("Make Reservation").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Back").performClick()
+        composeTestRule.onNodeWithText("My Reservations").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Active").assertIsSelected()
+        composeTestRule.onNodeWithText("Past / Cancelled").performClick().assertIsSelected()
+        composeTestRule.onNodeWithContentDescription("Back").performClick()
+        composeTestRule.runOnIdle { assertTrue(returned) }
+    }
+
+    @Test
     fun mailbox_button_opens_inbox_and_only_marks_unread_messages() {
         val unread = mutableStateOf(true)
         var opened = false
         composeTestRule.setContent {
             QuartzEventsTheme { InboxButton(unread.value) { opened = true } }
         }
-        val button = composeTestRule.onNodeWithText("Messages")
+        val button = composeTestRule.onNodeWithContentDescription("Messages")
         val newMessages = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "New messages")
         button.assert(newMessages).performClick()
         composeTestRule.runOnIdle {

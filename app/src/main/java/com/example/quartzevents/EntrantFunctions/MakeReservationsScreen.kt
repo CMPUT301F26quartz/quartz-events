@@ -1,6 +1,12 @@
 package com.example.quartzevents.EntrantFunctions
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.font.FontWeight
+import com.example.quartzevents.ui.QuartzPage
+import com.example.quartzevents.ui.theme.Green1
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -69,25 +75,10 @@ fun MakeReservationScreen(
     val bookingStart = selectedLottery?.bookingStart
     val bookingEnd = selectedLottery?.bookingEnd
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .safeDrawingPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp)
+    BackHandler(onBack = onBack)
+    QuartzPage("Make Reservation", onBack,
+        contentModifier = Modifier.verticalScroll(rememberScrollState()).padding(18.dp)
     ) {
-
-        TextButton(onClick = onBack) {
-            Text("Back")
-        }
-
-        Text(
-            text = "Make Reservation",
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
         if (loading) {
             CircularProgressIndicator()
         } else if (lotteries.isEmpty()) {
@@ -96,11 +87,12 @@ fun MakeReservationScreen(
             }
         } else {
 
-            Text("Select a lottery")
+            Text("Select a lottery", style = MaterialTheme.typography.titleMedium,
+                    color = Green1, fontWeight = FontWeight.Bold)
 
             lotteries.forEach { (id, lottery) ->
 
-                Row {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(
                         selected = selectedLotteryId == id,
                         onClick = {
@@ -110,8 +102,7 @@ fun MakeReservationScreen(
                     )
 
                     Text(
-                        text = lottery.name,
-                        modifier = Modifier.padding(top = 12.dp)
+                        text = lottery.name
                     )
                 }
             }
@@ -120,10 +111,11 @@ fun MakeReservationScreen(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                Text("Select a campsite")
+                Text("Select a campsite", style = MaterialTheme.typography.titleMedium,
+                    color = Green1, fontWeight = FontWeight.Bold)
 
                 for (campsiteId in lottery.campsites) {
-                    Row {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(
                             selected = selectedCampsiteId == campsiteId,
                             onClick = {
@@ -132,8 +124,7 @@ fun MakeReservationScreen(
                         )
 
                         Text(
-                            text = campsiteNames[campsiteId] ?: campsiteId,
-                            modifier = Modifier.padding(top = 12.dp)
+                            text = campsiteNames[campsiteId] ?: campsiteId
                         )
                     }
                 }
@@ -146,7 +137,8 @@ fun MakeReservationScreen(
             OutlinedTextField(
                 value = startDate,
                 onValueChange = { startDate = it },
-                label = { Text("Check-in (yyyy-MM-dd) Starting $bookingStart") },
+                label = { Text("Check-in (yyyy-MM-dd)") },
+                supportingText = bookingStart?.let { date -> { Text("Starting $date") } },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -156,7 +148,8 @@ fun MakeReservationScreen(
             OutlinedTextField(
                 value = endDate,
                 onValueChange = { endDate = it },
-                label = { Text("Check-out (yyyy-MM-dd) Ending $bookingEnd") },
+                label = { Text("Check-out (yyyy-MM-dd)") },
+                supportingText = bookingEnd?.let { date -> { Text("Ending $date") } },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -178,7 +171,8 @@ fun MakeReservationScreen(
                         selectedLotteryId.isNotBlank() &&
                         selectedCampsiteId.isNotBlank(),
 
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                shape = RoundedCornerShape(8.dp),
 
                 onClick = {
 
