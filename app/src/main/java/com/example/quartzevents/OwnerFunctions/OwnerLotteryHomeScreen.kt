@@ -49,13 +49,18 @@ import com.example.quartzevents.Repositories.CampsiteRepoMain
 import com.example.quartzevents.Repositories.LotteryRepository
 import com.example.quartzevents.model.UserProfile
 
+private val QuartzGreen = Color(0xFF254D3C)
+private val QuartzWhite = Color(0xFFFFFFFF)
+private val QuartzCream = Color(0xFFF7F5ED)
+
 @Composable
 fun OwnerLotteryHomeScreen(
     profile: UserProfile,
     onCreateLottery: () -> Unit,
     onBack: () -> Unit,
     onLotterySelect: (String?) -> Unit,
-    onUpdateLottery: () -> Unit
+    onUpdateLottery: () -> Unit,
+    onEntrantClick: () -> Unit,
 ){
     val lotRepo = remember { LotteryRepository() }
     val lotteries = lotRepo.getAllLotteries()
@@ -64,13 +69,13 @@ fun OwnerLotteryHomeScreen(
 
     Column(
         modifier = Modifier.fillMaxSize()
-            .background(MaterialTheme.colorScheme.secondary)
+            .background(QuartzCream)
     ){
         Row (
             horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.Bottom,
             modifier = Modifier.fillMaxWidth()
-                .background(MaterialTheme.colorScheme.primary)
+                .background(QuartzGreen)
                 .padding(vertical = 45.dp)
         ){
             IconButton( // back button
@@ -80,7 +85,7 @@ fun OwnerLotteryHomeScreen(
                 Icon(
                     painter = painterResource(R.drawable.arrow_back),
                     contentDescription = "Back Button",
-                    tint = MaterialTheme.colorScheme.secondary
+                    tint = QuartzCream
                 )
             }
 
@@ -91,7 +96,7 @@ fun OwnerLotteryHomeScreen(
                 "Lottery List",
                 fontSize = 30.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.secondary
+                color = QuartzCream
             )
         }
         Box(
@@ -104,7 +109,7 @@ fun OwnerLotteryHomeScreen(
                     "Lotteries and Campsites",
                     fontSize = 25.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = QuartzGreen
                 )
 
                 Spacer(modifier = Modifier.padding(top = 20.dp))
@@ -154,13 +159,32 @@ fun OwnerLotteryHomeScreen(
                         ) {
                             Text(
                                 "Edit",
-                                color = MaterialTheme.colorScheme.secondary
+                                color = QuartzCream
                             )
+                        }
+
+                        if(selectedLot.id != null && selectedLot.creatorId == profile.uid){
+                            Button(  // View Lottery Entrants Button
+                                onClick = {
+                                    onLotterySelect(selectedLot.id)
+                                    onEntrantClick()
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = QuartzGreen
+                                ),
+                                shape = RoundedCornerShape(20.dp)
+                            ) {
+                                Text(
+                                    "View Entrants",
+                                    color = QuartzCream
+                                )
+                            }
                         }
 
                         Button( // Remove Button
                             onClick = {
-                                // TODO: Add delete functionality (removing campsites from lotteries)
+                                lotRepo.deleteLottery(selectedLot)
+                                selectedLot = Lottery()
                             },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color(0xFFC46A81)
@@ -169,7 +193,7 @@ fun OwnerLotteryHomeScreen(
                         ) {
                             Text(
                                 "Remove",
-                                color = MaterialTheme.colorScheme.secondary
+                                color = QuartzCream
                             )
                         }
                     }
@@ -179,13 +203,13 @@ fun OwnerLotteryHomeScreen(
                             onCreateLottery()
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary
+                            containerColor = QuartzGreen
                         ),
                         shape = RoundedCornerShape(20.dp)
                     ) {
                         Text(
                             "Create new Lottery",
-                            color = MaterialTheme.colorScheme.secondary
+                            color = QuartzCream
                         )
                     }
                 }
@@ -235,7 +259,7 @@ fun LotteryListing (
                 Text(
                     lottery.name,
                     fontSize = 18.sp,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = QuartzGreen,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(7.dp)
                 )

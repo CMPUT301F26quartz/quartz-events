@@ -48,6 +48,10 @@ import com.example.quartzevents.R
 import com.example.quartzevents.Repositories.LotteryRepository
 import com.example.quartzevents.model.UserProfile
 
+private val QuartzGreen = Color(0xFF254D3C)
+private val QuartzWhite = Color(0xFFFFFFFF)
+private val QuartzCream = Color(0xFFF7F5ED)
+
 
 @Composable
 fun LotteryCreationScreen2(
@@ -78,14 +82,14 @@ fun LotteryCreationScreen2(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.secondary)
+            .background(QuartzCream)
     ) {
         Row(
             horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.Bottom,
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.primary)
+                .background(QuartzGreen)
                 .padding(vertical = 45.dp)
         ) {
             IconButton( // back button
@@ -95,7 +99,7 @@ fun LotteryCreationScreen2(
                 Icon(
                     painter = painterResource(R.drawable.arrow_back),
                     contentDescription = "Back Button",
-                    tint = MaterialTheme.colorScheme.secondary
+                    tint = QuartzCream
                 )
             }
 
@@ -105,7 +109,7 @@ fun LotteryCreationScreen2(
                 "Lottery List",
                 fontSize = 30.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.secondary
+                color = QuartzCream
             )
         }
         Box(
@@ -123,7 +127,7 @@ fun LotteryCreationScreen2(
                     "Lottery Details",
                     fontSize = 25.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = QuartzGreen
                 )
 
                 Text(
@@ -386,13 +390,13 @@ fun LotteryCreationScreen2(
                             }
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary
+                            containerColor = QuartzGreen
                         ),
                         shape = RoundedCornerShape(20.dp)
                     ) {
                         Text(
                             "Create new Lottery",
-                            color = MaterialTheme.colorScheme.secondary
+                            color = QuartzCream
                         )
                     }
                 }

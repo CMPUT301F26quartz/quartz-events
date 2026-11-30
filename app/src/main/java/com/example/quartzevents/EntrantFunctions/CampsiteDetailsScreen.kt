@@ -219,7 +219,7 @@ private fun CampsiteLotteries(campsiteId: String, onClick: (String) -> Unit ) {
                 for (document in snapshot.documents) {
                     val start = document.get("registrationStart") as? String ?: continue
                     val end = document.get("registrationEnd") as? String ?: continue
-                    if (registrationIsOpen(start, end, today)) {
+                    if (registrationIsOpen(start, end, today) || Date(end).isBefore(Date(today))) {
                         openLotteries.add(document.getString("id") ?: "")
                     }
                 }

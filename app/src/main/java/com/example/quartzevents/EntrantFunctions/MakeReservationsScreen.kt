@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.quartzevents.Classes.Date
 import com.example.quartzevents.Classes.Lottery
 import com.example.quartzevents.Repositories.ReservationRepository
 import com.google.firebase.firestore.FirebaseFirestore
@@ -65,7 +66,8 @@ fun MakeReservationScreen(
                 }
         }
     }
-
+    val bookingStart = selectedLottery?.bookingStart
+    val bookingEnd = selectedLottery?.bookingEnd
 
     Column(
         modifier = Modifier
@@ -144,7 +146,7 @@ fun MakeReservationScreen(
             OutlinedTextField(
                 value = startDate,
                 onValueChange = { startDate = it },
-                label = { Text("Check-in (yyyy-MM-dd)") },
+                label = { Text("Check-in (yyyy-MM-dd) Starting $bookingStart") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -154,7 +156,7 @@ fun MakeReservationScreen(
             OutlinedTextField(
                 value = endDate,
                 onValueChange = { endDate = it },
-                label = { Text("Check-out (yyyy-MM-dd)") },
+                label = { Text("Check-out (yyyy-MM-dd) Ending $bookingEnd") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -186,23 +188,29 @@ fun MakeReservationScreen(
                         message = "Please enter a valid guest count."
                     } else {
 
-                        submitting = true
-                        message = ""
+                        if (Date(startDate).isBefore(Date(bookingStart!!))) {
+                            message = "Please enter a start date after the accepted date."
+                        } else if (Date(endDate).isAfter(Date(bookingEnd!!))) {
+                            message = "Please enter an end date before the accepted date."
+                        } else {
+                            submitting = true
+                            message = ""
 
-                        repository.makeReservation(
-                            lotteryId = selectedLotteryId,
-                            campsiteId = selectedCampsiteId,
-                            guests = guestCount,
-                            startDate = startDate,
-                            endDate = endDate
-                        ) { success, result ->
+                            repository.makeReservation(
+                                lotteryId = selectedLotteryId,
+                                campsiteId = selectedCampsiteId,
+                                guests = guestCount,
+                                startDate = startDate,
+                                endDate = endDate
+                            ) { success, result ->
 
-                            submitting = false
+                                submitting = false
 
-                            if (success) {
-                                showConfirmation = true
-                            } else {
-                                message = result
+                                if (success) {
+                                    showConfirmation = true
+                                } else {
+                                    message = result
+                                }
                             }
                         }
                     }
