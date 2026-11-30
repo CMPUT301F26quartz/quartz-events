@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -93,7 +94,7 @@ fun LotteryCreationScreen2(
                 .padding(vertical = 45.dp)
         ) {
             IconButton( // back button
-                modifier = Modifier.padding(start = 15.dp),
+                modifier = Modifier.padding(start = 15.dp).testTag("BackButton"),
                 onClick = onBack
             ) {
                 Icon(
@@ -161,7 +162,7 @@ fun LotteryCreationScreen2(
                     value = nameInput,
                     onValueChange = { nameInput = it },
                     singleLine = true,
-                    modifier = Modifier.size(320.dp, 65.dp)
+                    modifier = Modifier.size(320.dp, 65.dp).testTag("LotteryCreationNameField")
                         .background(color = Color.LightGray, shape = RoundedCornerShape(10.dp)),
                     label = { Text("Please Enter the Name of the Lottery", color = Color.Gray) }
                 )
@@ -218,7 +219,8 @@ fun LotteryCreationScreen2(
                         onValueChange = { regStartInput = it },
                         singleLine = true,
                         modifier = Modifier.size(150.dp, 65.dp)
-                            .background(color = Color.LightGray),
+                            .background(color = Color.LightGray)
+                            .testTag("RegStartCreationField"),
                         label = { Text("YYYY-MM-DD", color = Color.Gray) }
                     )
                     OutlinedTextField(
@@ -226,7 +228,8 @@ fun LotteryCreationScreen2(
                         onValueChange = { regEndInput = it },
                         singleLine = true,
                         modifier = Modifier.size(150.dp, 65.dp)
-                            .background(color = Color.LightGray),
+                            .background(color = Color.LightGray)
+                            .testTag("RegEndCreationField"),
                         label = { Text("YYYY-MM-DD", color = Color.Gray) }
                     )
                 }
@@ -283,7 +286,8 @@ fun LotteryCreationScreen2(
                         onValueChange = { bookStartInput = it },
                         singleLine = true,
                         modifier = Modifier.size(150.dp, 65.dp)
-                            .background(color = Color.LightGray),
+                            .background(color = Color.LightGray)
+                            .testTag("BookStartCreationField"),
                         label = { Text("YYYY-MM-DD", color = Color.Gray) }
                     )
                     OutlinedTextField(
@@ -291,7 +295,8 @@ fun LotteryCreationScreen2(
                         onValueChange = { bookEndInput = it },
                         singleLine = true,
                         modifier = Modifier.size(150.dp, 65.dp)
-                            .background(color = Color.LightGray),
+                            .background(color = Color.LightGray)
+                            .testTag("BookEndCreationField"),
                         label = { Text("YYYY-MM-DD", color = Color.Gray) }
                     )
                 }
@@ -318,7 +323,7 @@ fun LotteryCreationScreen2(
                             winNumInput = newText
                                     },
                     singleLine = true,
-                    modifier = Modifier.size(320.dp, 65.dp)
+                    modifier = Modifier.size(320.dp, 65.dp).testTag("WinNumCreationField")
                         .background(color = Color.LightGray),
                     label = { Text("Please Enter the Number of Winners of the Lottery", color = Color.Gray) }
                 )
@@ -341,9 +346,9 @@ fun LotteryCreationScreen2(
                             capacityInput = newText
                     },
                     singleLine = true,
-                    modifier = Modifier.size(320.dp, 65.dp)
+                    modifier = Modifier.size(320.dp, 65.dp).testTag("CapacityCreationField")
                         .background(color = Color.LightGray),
-                    label = { Text("Please Enter the Maximum Entrants into the Lottery, (or zero for unlimited)", color = Color.Gray) }
+                    label = { Text("Please Enter the Maximum Entrants into the Lottery, (or zero for default of 10)", color = Color.Gray) }
                 )
 
                 Row(
@@ -355,7 +360,9 @@ fun LotteryCreationScreen2(
                     Button(
                         onClick = {
                             val winNum = winNumInput.toIntOrNull() ?: 1
-                            val capacity = capacityInput.toIntOrNull() ?: 10
+                            var capacity = capacityInput.toIntOrNull() ?: 10
+                            if(capacity == 0)
+                                capacity = 10
                             if (regStartInput != "" &&
                                 regEndInput != "" &&
                                 bookStartInput != "" &&
@@ -392,7 +399,8 @@ fun LotteryCreationScreen2(
                         colors = ButtonDefaults.buttonColors(
                             containerColor = QuartzGreen
                         ),
-                        shape = RoundedCornerShape(20.dp)
+                        shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier.testTag("CreateLotteryButton")
                     ) {
                         Text(
                             "Create new Lottery",

@@ -20,6 +20,7 @@ import com.example.quartzevents.Messaging.HomeMessages
 import com.example.quartzevents.model.UserProfile
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.testTag
 import com.example.quartzevents.Classes.Campsite
 import com.example.quartzevents.ui.HomeLogoutButton
 

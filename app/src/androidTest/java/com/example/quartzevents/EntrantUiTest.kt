@@ -137,6 +137,7 @@ class EntrantUiTest {
 
     @Test
     fun navigate_to_filters_apply_and_return_to_search() {
+        val profile = UserProfile("tester","TestEntrant","test@gmail.com","Entrant","Test","752-789-4168","",true)
         composeTestRule.setContent {
             QuartzEventsTheme { EntrantSearchScreen(profile = UserProfile(uid = "test-entrant"), onAcceptWin = {}, onBack = {}) }
         }

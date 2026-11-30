@@ -1,3 +1,10 @@
+/**
+ * This screen shows the current status of the joined lottery, including the
+ * lottery name, included campsites, draw date, and joined status of the user.
+ * There is also a button which removes the user from the waiting list if they
+ * change their mind.
+ */
+
 package com.example.quartzevents.LotteryFunctions
 
 import androidx.activity.compose.BackHandler
@@ -30,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.Instant
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.platform.testTag
 import com.example.quartzevents.Classes.Campsite
 import com.example.quartzevents.Classes.Date
 import com.example.quartzevents.Classes.Entrant
@@ -105,7 +113,7 @@ fun LotteryStatusScreen (
                             .padding(vertical = 45.dp)
                     ) {
                         IconButton(
-                            modifier = Modifier.padding(start = 15.dp),
+                            modifier = Modifier.padding(start = 15.dp).testTag("BackButton"),
                             onClick = onBack
                         ) {
                             Icon(
@@ -282,7 +290,8 @@ fun LotteryStatusScreen (
                                     onRemove()
                                 }
                             },
-                            border = BorderStroke(2.dp, QuartzGreen)
+                            border = BorderStroke(2.dp, QuartzGreen),
+                            modifier = Modifier.testTag("leaveWaitListButton")
                         ) {
                             Text(
                                 "Leave Waiting List",

@@ -1,3 +1,14 @@
+/**
+ * First of two screens facilitating the updating of a
+ * lottery the user owns.
+ *
+ * This screen handles the campsite selection, namely
+ * sites already included in the lottery will start
+ * checked, and can be unchecked to uninclude them,
+ * while unincluded campsites can be checked to
+ * include them in the lottery.
+ */
+
 package com.example.quartzevents.OwnerFunctions
 
 import androidx.activity.compose.BackHandler
@@ -32,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -83,7 +95,7 @@ fun LotteryUpdateScreen1(
                 .padding(vertical = 45.dp)
         ) {
             IconButton( // back button
-                modifier = Modifier.padding(start = 15.dp),
+                modifier = Modifier.padding(start = 15.dp).testTag("BackButton"),
                 onClick = onBack
             ) {
                 Icon(
@@ -130,14 +142,15 @@ fun LotteryUpdateScreen1(
                 Spacer(modifier = Modifier.padding(top = 20.dp))
 
                 LazyColumn( // List of available Lottery displays
-                    modifier = Modifier.fillMaxSize().weight(1f)
+                    modifier = Modifier.fillMaxSize().weight(1f).testTag("LotUpdateScrn1LazyColumn")
                 ) {
                     itemsIndexed(ownerSites) { index, site ->
                         SiteUpdateNameListing( // call composable function that builds each lottery display
                             selectedSites,
                             site = site,
                             onAddSite = { selectedSites = it },
-                            onRemoveSite = { selectedSites = it }
+                            onRemoveSite = { selectedSites = it },
+                            modifier = Modifier
                         )
                         if (index < ownerSites.lastIndex) {
                             HorizontalDivider()
@@ -156,7 +169,8 @@ fun LotteryUpdateScreen1(
                     colors = ButtonDefaults.buttonColors(
                         containerColor = QuartzGreen
                     ),
-                    shape = RoundedCornerShape(20.dp)
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.testTag("LotUpdateContinueButton")
                 ) {
                     Text(
                         "Continue Lottery Update",
@@ -175,7 +189,8 @@ fun SiteUpdateNameListing(
     siteIds: String,
     site: Campsite,
     onAddSite: (String) -> Unit,
-    onRemoveSite: (String) -> Unit
+    onRemoveSite: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val siteId = site.id
 
@@ -195,6 +210,7 @@ fun SiteUpdateNameListing(
     ) {
         Checkbox(
             checked = isChecked,
+            modifier = Modifier.testTag("Checkbox_${site.id}"),
             onCheckedChange = { checked ->
 
                 val updatedIds = if (checked) {

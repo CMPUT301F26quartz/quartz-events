@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -74,7 +75,7 @@ fun LotteryCreationScreen1(
                 .padding(vertical = 45.dp)
         ) {
             IconButton( // back button
-                modifier = Modifier.padding(start = 15.dp),
+                modifier = Modifier.padding(start = 15.dp).testTag("BackButton"),
                 onClick = onBack
             ) {
                 Icon(
@@ -112,14 +113,15 @@ fun LotteryCreationScreen1(
                 Spacer(modifier = Modifier.padding(top = 20.dp))
 
                 LazyColumn( // List of available Lottery displays
-                    modifier = Modifier.fillMaxSize().weight(1f)
+                    modifier = Modifier.fillMaxSize().weight(1f).testTag("lotteryCreationCampsiteLazyColumn")
                 ) {
                     itemsIndexed(ownerSites) { index, site ->
                         SiteNameListing( // call composable function that builds each lottery display
                             selectedSites,
                             site = site,
                             onAddSite = { sites -> selectedSites = sites },
-                            onRemoveSite = { sites -> selectedSites = sites }
+                            onRemoveSite = { sites -> selectedSites = sites },
+                            modifier = Modifier
                         )
                         if (index < ownerSites.lastIndex) {
                             HorizontalDivider()
@@ -142,7 +144,8 @@ fun LotteryCreationScreen1(
                         colors = ButtonDefaults.buttonColors(
                             containerColor = QuartzGreen
                         ),
-                        shape = RoundedCornerShape(20.dp)
+                        shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier.testTag("MoveToLotCreateScrn2Button")
                     ) {
                         Text(
                             "Create new Lottery",
@@ -156,22 +159,13 @@ fun LotteryCreationScreen1(
     BackHandler(onBack = onBack)
 }
 
-/**
- * Composable function that creates the campsite listing UI elements
- *
- * Consists of a checkbox that adds the site to a list of campsites when checked,
- * and a box containing the campsite's name.
- *
- * @property site a Campsite object to be displayed
- * @property onAddSite a lambda function used to add the site to a list when the checkbox is checked
- * @property onRemoveSite a lambda function used to remove the site from the list when the checkbox is unchecked
- */
 @Composable
 fun SiteNameListing (
     siteIds: String,
     site: Campsite,
     onAddSite: (String) -> Unit,
-    onRemoveSite: (String) -> Unit
+    onRemoveSite: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val siteId = site.id
     var isChecked by remember {mutableStateOf(false)}
@@ -185,6 +179,7 @@ fun SiteNameListing (
     ) {
         Checkbox(
             checked = isChecked,
+            modifier = Modifier.testTag("Checkbox_${site.id}"),
             onCheckedChange = {
                 isChecked = it
                 if(isChecked) {
