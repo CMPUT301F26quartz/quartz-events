@@ -28,7 +28,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 
 /**
  * Displays the entrant's profile and settings.
- *
+ * Allows users to edit personal information, manage their
+ * profile image, change notification settings and delete their account.
  * @param onBack Returns to the home screen.
  * @param profile The signed-in entrant's profile.
  * @param onDeleted Returns to log in after profile deletion.

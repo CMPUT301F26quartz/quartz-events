@@ -12,18 +12,21 @@ import com.google.firebase.firestore.FirebaseFirestore
  */
 class ReviewRepository {
 
-    private val db = FirebaseFirestore.getInstance()
-    private val auth = FirebaseAuth.getInstance()
-    private val ratingsRef = db.collection("ratings")
-    private val reviewsRef = db.collection("reviews")
+    private val db by lazy { FirebaseFirestore.getInstance() }
+    private val auth by lazy { FirebaseAuth.getInstance() }
+    private val ratingsRef by lazy { db.collection("ratings") }
+    private val reviewsRef by lazy { db.collection("reviews") }
 
     private val prohibitedWords = listOf(
         "fuck", "shit", "bitch", "asshole", "bastard"
     )
 
     /**
-     * Checks whether a review contains prohibited words.
-     * Capitalization does not affect the result.
+     * Checks if a review contains any prohibited words,
+     * regardless of capitalization.
+     *
+     * @param text The review entered by the user.
+     * @return True if a prohibited word is found.
      */
     fun containsProhibitedWords(text: String): Boolean {
         for (word in prohibitedWords) {
@@ -35,7 +38,12 @@ class ReviewRepository {
     }
 
     /**
-     * Saves an entrant's rating for a campsite.
+     * Saves or updates an entrant's rating for a campsite.
+     * Only ratings between 1 and 5 are accepted.
+     *
+     * @param campsiteId ID of the campsite being rated.
+     * @param stars Number of stars given by the entrant.
+     * @param onResult Returns the success status and a message.
      */
     fun submitRating(
         campsiteId: String,
@@ -74,7 +82,12 @@ class ReviewRepository {
     }
 
     /**
-     * Saves an entrant's review for a campsite.
+     * Saves or updates an entrant's review for a campsite.
+     * Flags reviews containing prohibited words.
+     *
+     * @param campsiteId ID of the campsite being reviewed.
+     * @param text Review written by the entrant (up to 1000 characters).
+     * @param onResult Returns the success status and a message.
      */
     fun submitReview(
         campsiteId: String,
@@ -118,7 +131,10 @@ class ReviewRepository {
     }
 
     /**
-     * Gets all ratings for a campsite.
+     * Gets all ratings for a campsite from Firestore.
+     *
+     * @param campsiteId ID of the selected campsite.
+     * @param onResult Returns the ratings or an error message.
      */
     fun getRatings(
         campsiteId: String,
@@ -136,7 +152,10 @@ class ReviewRepository {
     }
 
     /**
-     * Gets reviews that have not been flagged.
+     * Gets all reviews for a campsite that have not been flagged.
+     *
+     * @param campsiteId ID of the selected campsite.
+     * @param onResult Returns the reviews or an error message.
      */
     fun getReviews(
         campsiteId: String,
@@ -163,7 +182,11 @@ class ReviewRepository {
     }
 
     /**
-     * Calculates the average campsite rating.
+     * Calculates the average rating using valid,
+     * non-flagged ratings between 1 and 5.
+     *
+     * @param ratings List of campsite ratings.
+     * @return The average rating, or null if no valid ratings exist.
      */
     fun calculateAverageRating(ratings: List<Rating>): Double? {
         var total = 0
