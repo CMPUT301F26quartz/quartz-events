@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.quartzevents.Classes.Campsite
+import com.example.quartzevents.qr.ShowCampsiteQrButton
 import coil.compose.AsyncImage
 
 private val QuartzGreen = Color(0xFF254D3C)
@@ -190,6 +191,7 @@ fun CampsiteDetails(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
+                ShowCampsiteQrButton(campsiteId, data.name)
                 androidx.compose.material3.Button(
                     onClick = { onEditClick(data) },
                     modifier = Modifier

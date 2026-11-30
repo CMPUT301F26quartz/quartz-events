@@ -45,6 +45,7 @@ import java.time.ZoneOffset
 import com.example.quartzevents.EntrantFunctions.MakeReservationScreen
 import com.example.quartzevents.EntrantFunctions.MyReservationsScreen
 import com.example.quartzevents.EntrantFunctions.EntrantSettingsScreen
+import com.example.quartzevents.OwnerFunctions.OwnerReservationsScreen
 
 
 class MainActivity : ComponentActivity() {
@@ -120,6 +121,8 @@ fun QuartzEventsApp() {
     var selectedSitesForLottery by rememberSaveable { mutableStateOf<String?>(null) }
 
     var selectedSitesForUpdatingLottery by rememberSaveable { mutableStateOf<String?>(null) }
+
+    var isViewingReservations by rememberSaveable { mutableStateOf(false) }
 
     val lotRepo = remember { LotteryRepository() }
 
@@ -228,7 +231,13 @@ fun QuartzEventsApp() {
 
             if (currentProfile?.role == "owner") {
                 CheckLotteries()
-                if (editingCampsite != null) {
+
+                if (isViewingReservations) {
+                    OwnerReservationsScreen(
+                        ownerId = currentProfile!!.uid,
+                        back = { isViewingReservations = false }
+                    )
+                } else if (editingCampsite != null) {
                     RegisterCampsite(
                         onBack = { editingCampsite = null },
                         onSaveSuccess = { editingCampsite = null },
@@ -317,6 +326,8 @@ fun QuartzEventsApp() {
                         onAddCampsiteClick = { isCreatingCampsite = true },
                         onViewDetailsClick = { id -> selectedCampsiteId = id },
                         onViewLotteriesClick = { isViewingLottery = true },
+                        onViewReservationsClick = { isViewingReservations = true },
+
                         onLogout = {
                             repository.logout()
                             currentProfile = null

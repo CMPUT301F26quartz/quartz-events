@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,29 +38,32 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import android.icu.text.DateFormat
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.quartzevents.Classes.Message
 import com.example.quartzevents.Repositories.MessageRepo
 import com.example.quartzevents.Repositories.UserRepoMain
 
 @Composable
 fun AdminActivityLogsScreen(back: () -> Unit){
     val messagesRepository = remember{ MessageRepo() }
-    var viewNotifications by remember { mutableStateOf(false) }
-    var viewDirectMessages by remember { mutableStateOf(false) }
+    var viewNotifications by remember { mutableStateOf(true) }
 
     val usersRepository = remember { UserRepoMain() }
     val users = usersRepository.getAllUsers()
 
-    var messages by remember { mutableStateOf(listOf<Message>()) }
-    if(viewNotifications){
-        messages = messagesRepository.getAllNotifications()
+    DisposableEffect(messagesRepository, usersRepository) {
+        onDispose {
+            messagesRepository.stopListening()
+            usersRepository.stopListening()
+        }
     }
-    else if(viewDirectMessages){
-        messages = messagesRepository.getAllDirectMessages()
+    val messages = if (viewNotifications) {
+        messagesRepository.getAllNotifications().sortedByDescending { it.sentAt }
+    } else {
+        messagesRepository.getAllDirectMessages()
     }
+    val dateFormat = remember { DateFormat.getDateTimeInstance() }
 
     Column(
         modifier = Modifier
@@ -111,8 +115,7 @@ fun AdminActivityLogsScreen(back: () -> Unit){
                     .weight(1f)
                     .fillMaxHeight()
                     .background(if(viewNotifications) Color(0xFFF7F5EC) else Color(0xFFD9D9D9))
-                    .clickable { viewNotifications = true
-                               viewDirectMessages = false},
+                    .clickable { viewNotifications = true },
                 contentAlignment = Alignment.Center
             ){
                 Text(
@@ -126,9 +129,8 @@ fun AdminActivityLogsScreen(back: () -> Unit){
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .background(if(viewDirectMessages) Color(0xFFF7F5EC) else Color(0xFFD9D9D9))
-                    .clickable { viewDirectMessages = true
-                        viewNotifications = false},
+                    .background(if(!viewNotifications) Color(0xFFF7F5EC) else Color(0xFFD9D9D9))
+                    .clickable { viewNotifications = false },
                 contentAlignment = Alignment.Center
             ){
                 Text(
@@ -141,9 +143,7 @@ fun AdminActivityLogsScreen(back: () -> Unit){
         //Title 2
         Spacer(modifier = Modifier.height(10.dp))
         Text(
-            text = if(viewNotifications)"All Notifications"
-            else if(viewDirectMessages)"All Direct Messages"
-            else "",
+            text = if (viewNotifications) "All Notifications" else "All Direct Messages",
             color = Color(0xFF244D3D),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
@@ -156,10 +156,16 @@ fun AdminActivityLogsScreen(back: () -> Unit){
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            when {
+                messagesRepository.isLoading -> Text("Loading…")
+                messagesRepository.errorMessage != null -> Text("Could not load activity logs.")
+                viewNotifications && messagesRepository.resultsError != null -> Text(messagesRepository.resultsError.orEmpty())
+                messages.isEmpty() && viewNotifications -> Text("No notifications yet.")
+            }
             for (message in messages) {
                 //Finding the email of the sender and of the receiver
-                var senderEmail: String = ""
-                var receiverEmail: String = ""
+                var senderEmail = message.senderName.ifBlank { message.senderId }
+                var receiverEmail = message.receiverName.ifBlank { message.receiverId }
                 for(user in users){
                     if(user.uid == message.senderId) senderEmail = user.email
                     else if(user.uid == message.receiverId) receiverEmail = user.email
@@ -168,10 +174,10 @@ fun AdminActivityLogsScreen(back: () -> Unit){
                 //drawing one box for the message's data to be written in
                 Box(
                     modifier = Modifier
-                        .size(350.dp, 105.dp)
+                        .width(350.dp)
                         .background(color = Color(0xFFD9D9D9), shape = RoundedCornerShape(10.dp)),
                 ){
-                    Column {
+                    Column(Modifier.padding(bottom = 12.dp)) {
                         //sender email
                         Text(
                             text = "Sender: $senderEmail",
@@ -189,10 +195,11 @@ fun AdminActivityLogsScreen(back: () -> Unit){
                             text = "Message: ${message.message}",
                             fontSize = 15.sp,
                             modifier = Modifier.padding(start = 15.dp, top = 5.dp),
-                            softWrap = true,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis
                         )
+                        if (viewNotifications) {
+                            val sentAt = message.sentAt?.let { dateFormat.format(it.toDate()) } ?: "Unavailable"
+                            Text("Sent: $sentAt", fontSize = 13.sp, modifier = Modifier.padding(start = 15.dp))
+                        }
                     }
                 }//end message box
                 Spacer(modifier = Modifier.height(10.dp))
