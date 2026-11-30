@@ -6,6 +6,10 @@ import androidx.compose.runtime.mutableStateOf
 import com.example.quartzevents.EntrantFunctions.CampsiteInfo
 import com.example.quartzevents.EntrantFunctions.readCampsite
 import com.example.quartzevents.Classes.Rating
+import com.example.quartzevents.Classes.Date
+import com.google.firebase.firestore.DocumentReference
+import kotlinx.coroutines.tasks.await
+import java.time.LocalDate
 import com.google.firebase.Firebase
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Source
@@ -81,9 +85,51 @@ class CampsiteInfoRepository {
             }
     }
 
+    /**
+     * Returns sites whose lottery booking window covers every requested night for [uid].
+     * A booking lock on check-in blocks the stay. A lock on check-out belongs to the next stay.
+     */
+    internal suspend fun availableForStay(checkIn: String, checkOut: String, uid: String): Set<String> {
+        val lastNight = LocalDate.parse(checkOut).minusDays(1).toString()
+        val today = LocalDate.now().toString()
+        val draws = db.collection("Lotteries").whereGreaterThanOrEqualTo("bookingEnd", lastNight)
+            .get(Source.SERVER).await()
+        val candidates = mutableSetOf<String>()
+        for (draw in draws) {
+            val start = draw.get("bookingStart") as? String ?: continue
+            val end = draw.get("bookingEnd") as? String ?: continue
+            if (!Date(start).isValidDate() || !Date(end).isValidDate() || start > checkIn) continue
+            val winners = draw.get("winners") as? List<*> ?: emptyList<Any>()
+            val entrants = draw.get("entrants") as? List<*> ?: emptyList<Any>()
+            val drawn = draw.getBoolean("drawComplete") == true || winners.isNotEmpty()
+            val registrationEnd = draw.get("registrationEnd") as? String
+            val canStillEnter = registrationEnd != null && registrationEnd >= today
+            if (uid !in winners && (drawn || (!canStillEnter && uid !in entrants))) continue
+            for (link in draw.get("campsites") as? List<*> ?: emptyList<Any>()) {
+                val id = when (link) {
+                    is String -> link
+                    is DocumentReference -> link.id.takeIf { link.parent.path == "campsites" }
+                    is Map<*, *> -> link["id"] as? String
+                    else -> null
+                }
+                if (!id.isNullOrBlank() && '/' !in id) candidates.add(id)
+            }
+        }
+        val locks = db.collection("CampsiteBookingLocks")
+        return candidates.filterTo(mutableSetOf()) { id ->
+            val record = locks.document(id).get(Source.SERVER).await()
+            val booked = (record.get("bookedDates") as? Map<*, *>).orEmpty()
+            stayNightsAreFree(booked.keys, checkIn, checkOut)
+        }
+    }
+
     /** Removes the live list listener when its owning page leaves the composition. */
     fun stopListening() {
         listener.remove()
         ratingsListener.remove()
     }
 }
+
+/** Checks the half-open stay interval against the date keys from a campsite's booking lock. */
+internal fun stayNightsAreFree(bookedDates: Set<*>, checkIn: String, checkOut: String): Boolean =
+    bookedDates.none { it is String && it >= checkIn && it < checkOut }

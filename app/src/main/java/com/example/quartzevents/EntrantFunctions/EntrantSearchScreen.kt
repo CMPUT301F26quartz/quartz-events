@@ -27,6 +27,7 @@ import com.example.quartzevents.Repositories.CampsiteInfoRepository
 import com.example.quartzevents.Repositories.LotteryRepository
 import com.example.quartzevents.model.UserProfile
 import com.example.quartzevents.qr.ScanCampsiteQrButton
+import com.google.firebase.firestore.FirebaseFirestoreException
 
 private val darkGreen = Color(0xFF244D3D)
 private val backgroundCream = Color(0xFFF7F5ED)
@@ -42,6 +43,8 @@ private enum class SearchPage { SEARCH, FILTERS, RESULTS }
 /**
  * Displays the live campsite list and switches between search, filters, results, and details.
  *
+ * @param profile Identifies the entrant for lottery eligibility and search by stay dates.
+ * @param onAcceptWin Opens the reservation form from a winning result.
  * @param onBack Returns to the entrant home page.
  */
 @Composable
@@ -55,11 +58,10 @@ fun EntrantSearchScreen(profile: UserProfile, onAcceptWin: () -> Unit, onBack: (
     val repository = remember(reloadCount) { CampsiteInfoRepository() }
     val lotRepo = remember { LotteryRepository() }
 
-    val campsites = repository.campsites
-    val isLoading = repository.isLoading
-    val errorMessage = repository.errorMessage
+    DisposableEffect(repository) { onDispose { repository.stopListening() } }
+    DisposableEffect(lotRepo) { onDispose { lotRepo.stopListening() } }
     when {
-        lotRepo.isLoading -> {
+        selectedCampsiteId != null && lotRepo.isLoading -> {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
@@ -68,21 +70,13 @@ fun EntrantSearchScreen(profile: UserProfile, onAcceptWin: () -> Unit, onBack: (
             }
         }
 
-        lotRepo.errorMessage != null -> {
+        selectedCampsiteId != null && lotRepo.errorMessage != null -> {
             Text(
                 text = lotRepo.errorMessage ?: "Unable to load lotteries"
             )
         }
 
         else -> {
-            DisposableEffect(repository) {
-                // Stop the old listener when leaving this screen or retrying.
-                onDispose {
-                    repository.stopListening()
-                    lotRepo.stopListening()
-                }
-            }
-
             val campsiteId = selectedCampsiteId
             var isViewingLotDetail by rememberSaveable() { mutableStateOf(false) }
             var isViewingLotStatus by rememberSaveable() { mutableStateOf(false) }
@@ -146,6 +140,21 @@ fun EntrantSearchScreen(profile: UserProfile, onAcceptWin: () -> Unit, onBack: (
                 return
             }
 
+            var availableIds by remember(repository, filters, profile.uid) { mutableStateOf<Set<String>?>(null) }
+            var dateError by remember(repository, filters, profile.uid) { mutableStateOf<String?>(null) }
+            val hasDates = filters.checkIn.isNotBlank()
+            LaunchedEffect(repository, filters, profile.uid) {
+                if (hasDates) {
+                    try {
+                        availableIds = repository.availableForStay(filters.checkIn, filters.checkOut, profile.uid)
+                    } catch (failure: FirebaseFirestoreException) {
+                        dateError = "Couldn't check lottery dates and booked nights. Please retry."
+                    }
+                }
+            }
+            val campsites = if (hasDates) repository.campsites.filter { it.id in availableIds.orEmpty() } else repository.campsites
+            val errorMessage = repository.errorMessage ?: dateError
+            val isLoading = errorMessage == null && (repository.isLoading || (hasDates && availableIds == null))
             if (page == SearchPage.RESULTS) {
                 EntrantSearchResultsScreen(
                     searchText = searchText.trim(),
@@ -207,7 +216,7 @@ fun EntrantSearchScreen(profile: UserProfile, onAcceptWin: () -> Unit, onBack: (
                         }
 
                         errorMessage != null -> Column(Modifier.weight(1f)) {
-                            Text(errorMessage!!, color = textDark)
+                            Text(errorMessage, color = textDark)
                             TextButton(onClick = { reloadCount++ }) {
                                 Text(
                                     "Retry",
@@ -217,7 +226,7 @@ fun EntrantSearchScreen(profile: UserProfile, onAcceptWin: () -> Unit, onBack: (
                         }
 
                         else -> CampsiteList(
-                            campsites = campsites,
+                            campsites = if (filters.isEmpty) campsites else filterCampsites(campsites, searchText, filters),
                             onCampsiteClick = { selectedCampsiteId = it },
                             modifier = Modifier.weight(1f)
                         )

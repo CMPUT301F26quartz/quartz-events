@@ -26,9 +26,15 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+/** A compose-menu target, with its campsite ID when the send requires an owner context. */
 internal data class RecipientOption(val id: String, val site: String, val label: String)
 
+/**
+ * Observes Firestore messages and derives system notices from completed draws and reservations.
+ * Use [mailboxFor] for a personal mailbox and [stopListening] when its screen closes.
+ */
 class MessageRepo private constructor(messagesRef: Query, inboxUid: String? = null, adminLogs: Boolean = false, private val notificationsEnabled: Boolean = true) {
+    /** Observes messages and notification history for the admin log. */
     constructor() : this(Firebase.firestore.collection("messages"), adminLogs = true)
 
     companion object {
@@ -95,6 +101,7 @@ class MessageRepo private constructor(messagesRef: Query, inboxUid: String? = nu
 
         private val lotteryAccess = Mutex()
 
+        /** Selects the owned campsite used by Firestore rules for the duration of the query or send. */
         private suspend fun <T> withLotteryAccess(uid: String, siteId: String, action: suspend () -> T): T =
             lotteryAccess.withLock {
                 val context = Firebase.firestore.collection("users").document(uid)
@@ -131,6 +138,13 @@ class MessageRepo private constructor(messagesRef: Query, inboxUid: String? = nu
             else -> null
         }
 
+        private fun userIds(value: Any?): Set<String> = (value as? List<*>).orEmpty()
+            .mapNotNull { memberId(it, "users", "uid") }.toSet()
+
+        /** Reads the original draw outcome, falling back to the live list for older lotteries. */
+        internal fun resultWinnerIds(saved: Any?, current: Any?): Set<String> = userIds(saved ?: current)
+
+        /** Records the send and its delivery count in one transaction so a retry cannot duplicate messages. */
         private suspend fun sendOnce(requestId: String, text: String, target: String,
                                      write: (Transaction, String, String) -> Int): Int {
             val uid = FirebaseAuth.getInstance().uid ?: error("Sign in to send messages.")
@@ -152,6 +166,7 @@ class MessageRepo private constructor(messagesRef: Query, inboxUid: String? = nu
             }.await()
         }
 
+        /** Sends one direct message to the other party on the reservation, checking the contact on replies. */
         internal suspend fun sendReservationMessage(id: String, requestId: String, body: String, replyRecipient: String? = null): Int =
             sendOnce(requestId, body, "Reservations/$id") { tx, uid, text ->
                 val db = Firebase.firestore
@@ -175,6 +190,7 @@ class MessageRepo private constructor(messagesRef: Query, inboxUid: String? = nu
                 1
             }
 
+        /** Notifies each entrant once across the selected lottery or all linked waitlists at the campsite. */
         internal suspend fun sendWaitlistNotice(campsiteId: String, lotteryId: String?, requestId: String, body: String): Int {
             val uid = FirebaseAuth.getInstance().uid ?: error("Sign in to send messages.")
             return withLotteryAccess(uid, campsiteId) {
@@ -224,6 +240,7 @@ class MessageRepo private constructor(messagesRef: Query, inboxUid: String? = nu
             }
         }
 
+        /** Converts a send failure to the message displayed in the composer. */
         internal fun sendError(error: Exception): String = when ((error as? FirebaseFirestoreException)?.code) {
             FirebaseFirestoreException.Code.PERMISSION_DENIED -> "Firestore denied this send. Check your account and the messaging rules."
             FirebaseFirestoreException.Code.UNAVAILABLE -> "Firestore is unavailable. Check your connection and retry."
@@ -233,7 +250,11 @@ class MessageRepo private constructor(messagesRef: Query, inboxUid: String? = nu
 
     // Read the same source records for the recipient's inbox and the admin log.
     private val results = mutableStateListOf<Notification>()
-    private val confirmations = mutableStateListOf<Notification>()
+    private val reservations = mutableStateListOf<Reservation>()
+    private val confirmations get() = reservations.mapNotNull { it.confirmationNotice(it.id) }
+
+    /** Returns the source reservation for a downloadable confirmation in this mailbox. */
+    internal fun reservationForReceipt(id: String): Reservation? = reservations.find { it.id == id }
     private var drawError by mutableStateOf<String?>(null)
     private var reservationError by mutableStateOf<String?>(null)
     val resultsError: String? get() = drawError ?: reservationError
@@ -253,13 +274,11 @@ class MessageRepo private constructor(messagesRef: Query, inboxUid: String? = nu
         drawError = if (error == null) null else "Couldn't load lottery results."
         results.clear()
         for (doc in snapshot?.documents.orEmpty()) {
-            fun users(field: String) = (doc.get(field) as? List<*>).orEmpty()
-                .mapNotNull { memberId(it, "users", "uid") }.toSet()
-            val winners = users("winners")
+            val winners = resultWinnerIds(doc.get("resultWinners"), doc.get("winners"))
             val drawnAt = doc.getTimestamp("drawnAt")
             val complete = doc.getBoolean("drawComplete") ?: (winners.isNotEmpty() || drawnAt != null)
             if (complete) {
-                val entrants = users(if (doc.contains("resultRecipients")) "resultRecipients" else "entrants")
+                val entrants = userIds(doc.get(if (doc.contains("resultRecipients")) "resultRecipients" else "entrants"))
                 results += drawNotices(doc.id, doc.getString("name") ?: doc.id, doc.getString("creatorId"),
                     entrants, winners, drawnAt, inboxUid)
             }
@@ -274,9 +293,9 @@ class MessageRepo private constructor(messagesRef: Query, inboxUid: String? = nu
     }
     private val confirmationListener = bookingQuery?.addSnapshotListener { snapshot, error ->
         reservationError = if (error == null) null else "Couldn't load reservation confirmations."
-        confirmations.clear()
+        reservations.clear()
         for (doc in snapshot?.documents.orEmpty()) {
-            doc.toObject(Reservation::class.java)?.confirmationNotice(doc.id)?.let { confirmations.add(it) }
+            doc.toObject(Reservation::class.java)?.let { reservations.add(it.copy(id = doc.id)) }
         }
     }
 
@@ -314,20 +333,24 @@ class MessageRepo private constructor(messagesRef: Query, inboxUid: String? = nu
         confirmationListener?.remove()
     }
 
+    /** Returns this mailbox's visible messages, including system notices when enabled. */
     fun getAllMessages():List<Message>{
         if (!notificationsEnabled) return getAllDirectMessages()
         return _messages + results + confirmations
     }
 
+    /** Returns broadcast, draw, and reservation notices when notifications are enabled. */
     fun getAllNotifications():List<Notification>{
         if (!notificationsEnabled) return emptyList()
         return _messages.filterIsInstance<Notification>() + results + confirmations
     }
 
+    /** Returns direct messages from the current Firestore query. */
     fun getAllDirectMessages():List<DirectMessage>{
         return _messages.filterIsInstance<DirectMessage>()
     }
 
+    /** Returns direct messages exchanged by the two users within the current query. */
     fun getAllMessagesBetween(user1: String, user2: String): List<DirectMessage>{
         return getAllDirectMessages().filter {
             (it.senderId == user1 && it.receiverId == user2) ||

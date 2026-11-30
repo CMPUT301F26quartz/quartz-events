@@ -68,7 +68,16 @@ service cloud.firestore {
         && request.resource.data.siteId is string
         && get(/databases/$(database)/documents/campsites/$(request.resource.data.siteId)).data.ownerId == uid;
     }
+    // Entrant date searches read lottery windows and check individual campsites' occupied nights.
+    function isEntrant() {
+      return request.auth != null
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "entrant";
+    }
+    match /CampsiteBookingLocks/{campsiteId} {
+      allow get: if isEntrant();
+    }
     match /Lotteries/{lotteryId} {
+      allow list: if isEntrant();
       allow read: if isAdmin();
       function matchesOwnedSite() {
         let uid = request.auth.uid;

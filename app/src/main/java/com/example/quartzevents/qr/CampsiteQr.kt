@@ -33,6 +33,7 @@ import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
+/** Encodes the campsite document ID as a Quartz link, including IDs with spaces or punctuation. */
 private fun campsiteQrImage(id: String): Bitmap {
     val link = Uri.Builder().scheme("quartz").authority("campsite").appendPath(id).build()
     val code = QRCodeWriter().encode(link.toString(), BarcodeFormat.QR_CODE, 0, 0)
@@ -42,6 +43,7 @@ private fun campsiteQrImage(id: String): Bitmap {
     return Bitmap.createBitmap(pixels, code.width, code.height, Bitmap.Config.ARGB_8888)
 }
 
+/** Opens a scannable code for [id] and displays [name] above it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ShowCampsiteQrButton(id: String, name: String) {
@@ -72,6 +74,7 @@ internal fun ShowCampsiteQrButton(id: String, name: String) {
     }
 }
 
+/** Opens the scanner and passes a valid campsite document ID to [onCampsite]. */
 @Composable
 internal fun ScanCampsiteQrButton(onCampsite: (String) -> Unit) {
     val context = LocalContext.current
