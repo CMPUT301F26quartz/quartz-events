@@ -6,6 +6,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
+import com.example.quartzevents.ui.QuartzPage
 import com.example.quartzevents.Classes.Message
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -62,7 +63,7 @@ internal fun ComposeMail(uid: String, owner: Boolean, replyTo: Message?, onAddCa
 
     val goBack = { if (!sending) onBack() }
     BackHandler(onBack = goBack)
-    MailPage(if (replyTo == null) "New message" else "Reply", goBack, action = {
+    QuartzPage(if (replyTo == null) "New message" else "Reply", goBack, action = {
         TextButton(enabled = (replyTo != null || selected != null) && body.isNotBlank() && !sending,
             colors = ButtonDefaults.textButtonColors(contentColor = Color.White, disabledContentColor = Color.White.copy(alpha = 0.55f)),
             onClick = {

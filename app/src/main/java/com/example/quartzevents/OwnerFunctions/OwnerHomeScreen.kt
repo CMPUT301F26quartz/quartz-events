@@ -1,7 +1,6 @@
 package com.example.quartzevents.OwnerFunctions
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -23,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.platform.testTag
 import com.example.quartzevents.Classes.Campsite
+import com.example.quartzevents.ui.HomeLogoutButton
 
 
 private val QuartzGreen = Color(0xFF254D3C)
@@ -66,6 +66,7 @@ fun OwnerHomeScreen (
         modifier = Modifier
             .fillMaxSize()
             .background(QuartzCream)
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
     ) {
         Box(
             modifier = Modifier
@@ -78,7 +79,7 @@ fun OwnerHomeScreen (
                 modifier = Modifier
                     .align(Alignment.CenterStart)
                     .padding(start = 24.dp),
-                text = "My campsites",
+                text = "Owner Home",
                 fontSize = 30.sp,
                 color = QuartzWhite,
                 style = MaterialTheme.typography.headlineMedium,
@@ -86,47 +87,29 @@ fun OwnerHomeScreen (
 
 
             )
-            Button(
-                onClick = onLogout,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 30.dp, end = 10.dp)
-
-            ) {
-                Text("Logout")
-            }
-
-
         }
 
 
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .weight(1f)
                 .padding(24.dp)
         ) {
-            HomeMessages(profile.uid, onOpen = onMessages)
-            Text(
-                fontSize = 22.sp,
-                text = "Your registered Campsites",
-                color = QuartzGreen,
-                fontWeight = FontWeight.Bold
-
-
-            )
-            Spacer(
-                modifier = Modifier
-                    .height(24.dp)
-                    .padding(end = 30.dp)
-            )
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("Your Campsites", Modifier.weight(1f), fontSize = 22.sp,
+                    color = QuartzGreen, fontWeight = FontWeight.Bold)
+                HomeMessages(profile.uid, onOpen = onMessages)
+            }
+            Spacer(Modifier.height(12.dp))
             // main content column, scrolls when there are lots of campsites
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
 
                 Column(
@@ -143,7 +126,7 @@ fun OwnerHomeScreen (
                                     shape = RoundedCornerShape(10.dp)
                                 ),
                         ) {
-                            Column {
+                            Column(Modifier.fillMaxWidth()) {
                                 Text(
                                     text = campsite.name,
                                     fontWeight = FontWeight.Bold,
@@ -164,17 +147,11 @@ fun OwnerHomeScreen (
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp)
                                 )
 
-                                Row {
-                                    Text(
-                                        text = "View Details →",
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier
-                                            .padding(horizontal = 14.dp, vertical = 10.dp)
-                                            .clickable {
-                                                println(onViewDetailsClick(campsite.id))
-                                            },
-                                        color = Color(0xFF254D3C)
-                                    )
+                                TextButton(
+                                    onClick = { onViewDetailsClick(campsite.id) },
+                                    modifier = Modifier.align(Alignment.End).padding(end = 4.dp)
+                                ) {
+                                    Text("View Details →", color = QuartzGreen, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -183,34 +160,30 @@ fun OwnerHomeScreen (
                 // add campsite, lottery list, reservations buttons
                 Button(
                     onClick = onAddCampsiteClick,
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(top = 30.dp, end = 10.dp)
-                )
-                { Text("add campsite") }
-
-                Button(
-                    onClick = { onViewLotteriesClick() },
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(top = 30.dp, end = 10.dp)
-                )
-                {
-                    Text("Lottery List")
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = QuartzGreen, contentColor = QuartzWhite)
+                ) {
+                    Text("Add Campsite", fontWeight = FontWeight.Bold)
                 }
-                Button(
-                    onClick = { onViewReservationsClick() },
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(top = 10.dp, end = 10.dp)
-                        .testTag("LotteryListButton")
-                )
-                {
-                    Text("View Reservations")
+                OutlinedButton(
+                    onClick = onViewLotteriesClick,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text("Lottery List", color = QuartzGreen)
+                }
+                OutlinedButton(
+                    onClick = onViewReservationsClick,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text("View Reservations", color = QuartzGreen)
                 }
 
 
             }
         }
+        HomeLogoutButton(onLogout)
     }
 }

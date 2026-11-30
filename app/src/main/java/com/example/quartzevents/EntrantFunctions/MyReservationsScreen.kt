@@ -3,6 +3,11 @@ package com.example.quartzevents.EntrantFunctions
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import com.example.quartzevents.ui.QuartzPage
+import com.example.quartzevents.ui.theme.Green1
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -59,31 +64,10 @@ fun MyReservationsScreen(onBack: () -> Unit) {
         if (showPast) isPast else !isPast
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .safeDrawingPadding()
-            .padding(20.dp)
-    ) {
-        TextButton(onClick = onBack) {
-            Text("Back")
-        }
-        Text(
-            text = "My Reservations",
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Row {
-            Button(onClick = { showPast = false }) {
-                Text("Active")
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-
-            Button(onClick = { showPast = true }) {
-                Text("Past / Cancelled")
-            }
+    QuartzPage("My Reservations", onBack, contentModifier = Modifier.padding(18.dp)) {
+        PrimaryTabRow(selectedTabIndex = if (showPast) 1 else 0) {
+            Tab(selected = !showPast, onClick = { showPast = false }, text = { Text("Active") })
+            Tab(selected = showPast, onClick = { showPast = true }, text = { Text("Past / Cancelled") })
         }
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -107,12 +91,15 @@ fun MyReservationsScreen(onBack: () -> Unit) {
                     key = { it.id }
                 ) { reservation ->
                     Card(
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(8.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFD9D9D9), contentColor = Color(0xFF303834))
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp)
                         ) {
-                            Text("Campsite ID: ${reservation.campsiteId}")
+                            Text("Campsite ID: ${reservation.campsiteId}", style = MaterialTheme.typography.titleMedium,
+                                color = Green1, fontWeight = FontWeight.SemiBold)
                             Text("Check-in: ${reservation.startDate}")
                             Text("Check-out: ${reservation.endDate}")
                             Text("Guests: ${reservation.guests}")

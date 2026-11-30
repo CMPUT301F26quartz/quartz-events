@@ -29,7 +29,6 @@ import com.example.quartzevents.OwnerFunctions.LotteryCreationScreen2
 import com.example.quartzevents.OwnerFunctions.LotteryUpdateScreen1
 import com.example.quartzevents.OwnerFunctions.LotteryUpdateScreen2
 import com.example.quartzevents.OwnerFunctions.OwnerLotteryHomeScreen
-import com.example.quartzevents.EntrantFunctions.EntrantHomeScreen
 import com.example.quartzevents.OwnerFunctions.OwnerHomeScreen
 import com.example.quartzevents.OwnerFunctions.RegisterCampsite
 import com.example.quartzevents.OwnerFunctions.CampsiteDetails
@@ -122,9 +121,9 @@ fun QuartzEventsApp(adminSwitch: UserProfile? = null) {
 
     var isViewingReservations by rememberSaveable { mutableStateOf(false) }
 
-    val lotRepo = remember { LotteryRepository() }
-
     var currentProfile by remember { mutableStateOf<UserProfile?>(adminSwitch) }
+    val lotRepo = remember(currentProfile?.uid) { LotteryRepository() }
+    DisposableEffect(lotRepo) { onDispose { lotRepo.stopListening() } }
     var isLoading by remember { mutableStateOf(adminSwitch == null) }
 
     //Check if a user is already signed in
@@ -170,7 +169,7 @@ fun QuartzEventsApp(adminSwitch: UserProfile? = null) {
             isMakeReservationScreenVisible = true
         })
         currentProfile?.role == "admin" -> {
-            CheckLotteries()
+            CheckLotteries(lotRepo)
             AdminDashboardScreen(onLogout = {
                 repository.logout()
                 currentProfile = null
@@ -250,7 +249,7 @@ fun QuartzEventsApp(adminSwitch: UserProfile? = null) {
 
 
             if (currentProfile?.role == "owner") {
-                CheckLotteries()
+                CheckLotteries(lotRepo)
 
                 if (isViewingReservations) {
                     OwnerReservationsScreen(
@@ -366,6 +365,7 @@ fun QuartzEventsApp(adminSwitch: UserProfile? = null) {
 
                 RoleHomeScreen(
                     profile = currentProfile!!,
+                    lotRepo = lotRepo,
                     onMessages = { showMessages = true },
                     onMakeReservation = {
                         isMakeReservationScreenVisible = true
@@ -397,6 +397,7 @@ fun QuartzEventsApp(adminSwitch: UserProfile? = null) {
 @Composable
 fun RoleHomeScreen(
     profile: UserProfile,
+    lotRepo: LotteryRepository,
     onSearch: () -> Unit,
     onMessages: () -> Unit,
     onLogout: () -> Unit,
@@ -405,8 +406,9 @@ fun RoleHomeScreen(
     onSettings: () -> Unit
 ) {
     if (profile.role == "entrant") {
-        CheckLotteries()
-        EntrantHomeScreen(profile, onSearch, onLogout, onMessages, onMakeReservation, onReservations, onSettings)
+        CheckLotteries(lotRepo)
+        EntrantHomeScreen(profile, onSearch, onLogout, onMessages, onMakeReservation, onReservations, onSettings,
+            lotteries = lotRepo.getAllLotteries(), lotteriesLoading = lotRepo.isLoading, lotteryError = lotRepo.errorMessage)
         return
     }
 
@@ -464,17 +466,7 @@ private fun SearchCampsitesButton(
 }
 
 @Composable
-private fun CheckLotteries() {
-    /**
-     * Checks the database to see if any of the lotteries have reached draw date,
-     * then calls the selectWinner function from the lottery class to
-     * start the lottery winner process if today is equal to or after the end of
-     * registration.
-     *
-     *      @param none
-     *      @return none
-     */
-    val lotRepo = remember { LotteryRepository() }
+private fun CheckLotteries(lotRepo: LotteryRepository) {
     when {
         lotRepo.isLoading -> {
             Box(
@@ -510,8 +502,6 @@ private fun CheckLotteries() {
                         }
                     }
                 }
-            } else {
-                throw Error("No Lotteries Found.")
             }
         }
     }
