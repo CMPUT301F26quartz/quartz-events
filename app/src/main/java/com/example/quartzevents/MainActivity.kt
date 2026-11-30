@@ -467,6 +467,15 @@ private fun SearchCampsitesButton(
 
 @Composable
 private fun CheckLotteries(lotRepo: LotteryRepository) {
+    /**
+     * Checks the database to see if any of the lotteries have reached draw date,
+     * then calls the selectWinner function from the lottery class to
+     * start the lottery winner process if today is equal to or after the end of
+     * registration.
+     *
+     *      @param none
+     *      @return none
+     */
     when {
         lotRepo.isLoading -> {
             Box(
