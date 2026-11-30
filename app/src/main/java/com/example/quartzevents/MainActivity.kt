@@ -170,8 +170,14 @@ fun QuartzEventsApp() {
         // Show the entrant's settings screen.
         currentProfile?.role == "entrant" && isSettingsScreenVisible -> {
             EntrantSettingsScreen(
+                profile = currentProfile!!,
                 onBack = {
-                    isSettingsScreenVisible = false
+                    repository.getUserProfile(currentProfile!!.uid) { profile, error ->
+                        if (profile != null) {
+                            currentProfile = profile
+                        }
+                        isSettingsScreenVisible = false
+                    }
                 }
             )
         }
