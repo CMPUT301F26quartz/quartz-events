@@ -13,11 +13,15 @@ import com.example.quartzevents.EntrantFunctions.CampsiteDetailsContent
 import com.example.quartzevents.EntrantFunctions.CampsiteFilters
 import com.example.quartzevents.EntrantFunctions.CampsiteInfo
 import com.example.quartzevents.EntrantFunctions.EntrantFilterScreen
+import com.example.quartzevents.EntrantFunctions.EntrantHomeScreen
 import com.example.quartzevents.EntrantFunctions.EntrantSearchResultsScreen
 import com.example.quartzevents.EntrantFunctions.EntrantSearchScreen
+import com.example.quartzevents.EntrantFunctions.MakeReservationScreen
+import com.example.quartzevents.EntrantFunctions.MyReservationsScreen
 import com.example.quartzevents.EntrantFunctions.campsiteIdFromLink
 import com.example.quartzevents.model.UserProfile
 import com.example.quartzevents.Classes.Message
+import com.example.quartzevents.Classes.Lottery
 import com.example.quartzevents.Messaging.ComposeMail
 import com.example.quartzevents.Messaging.InboxButton
 import com.example.quartzevents.qr.ShowCampsiteQrButton
@@ -45,13 +49,56 @@ class EntrantUiTest {
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
+    fun my_lotteries_shows_only_current_memberships_and_updates_when_they_end() {
+        val open = Lottery(id = "one", name = "Pine draw", entrants = mutableListOf("me"))
+        val complete = Lottery(id = "two", name = "Lake draw", entrants = mutableListOf("me"), drawComplete = true)
+        val other = Lottery(id = "three", name = "Other draw", entrants = mutableListOf("other"))
+        val draws = mutableStateOf(listOf(open, complete, other))
+        composeTestRule.setContent {
+            QuartzEventsTheme {
+                EntrantHomeScreen(UserProfile(uid = "me"), {}, {}, {}, {}, {}, {}, draws.value, false, null)
+            }
+        }
+        composeTestRule.onNodeWithText("Pine draw").assertDoesNotExist()
+        composeTestRule.onNodeWithText("My Lotteries").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Other draw").assertDoesNotExist()
+        for (name in listOf("Pine draw", "Lake draw")) {
+            composeTestRule.onNodeWithText(name).performScrollTo().performClick()
+            composeTestRule.onNodeWithText("My Lotteries").assertDoesNotExist()
+            androidx.test.espresso.Espresso.pressBack()
+            composeTestRule.onNodeWithText(name).assertExists()
+        }
+        composeTestRule.runOnIdle { draws.value = listOf(other) }
+        composeTestRule.onNodeWithText("You haven’t joined any lotteries yet.").assertExists()
+    }
+
+    @Test
+    fun reservation_pages_support_back_navigation_and_history_tabs() {
+        val showForm = mutableStateOf(true)
+        var returned = false
+        composeTestRule.setContent {
+            QuartzEventsTheme {
+                if (showForm.value) MakeReservationScreen(onBack = { showForm.value = false }, onReservationCreated = {})
+                else MyReservationsScreen(onBack = { returned = true })
+            }
+        }
+        composeTestRule.onNodeWithText("Make Reservation").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Back").performClick()
+        composeTestRule.onNodeWithText("My Reservations").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Active").assertIsSelected()
+        composeTestRule.onNodeWithText("Past / Cancelled").performClick().assertIsSelected()
+        composeTestRule.onNodeWithContentDescription("Back").performClick()
+        composeTestRule.runOnIdle { assertTrue(returned) }
+    }
+
+    @Test
     fun mailbox_button_opens_inbox_and_only_marks_unread_messages() {
         val unread = mutableStateOf(true)
         var opened = false
         composeTestRule.setContent {
             QuartzEventsTheme { InboxButton(unread.value) { opened = true } }
         }
-        val button = composeTestRule.onNodeWithText("Messages")
+        val button = composeTestRule.onNodeWithContentDescription("Messages")
         val newMessages = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "New messages")
         button.assert(newMessages).performClick()
         composeTestRule.runOnIdle {

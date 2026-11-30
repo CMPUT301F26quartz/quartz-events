@@ -11,7 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import com.example.quartzevents.ui.QuartzTopBar
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -98,30 +98,7 @@ fun RegisterCampsite(
                 .fillMaxSize()
                 .background(QuartzCream)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(150.dp)
-                    .background(QuartzGreen),
-
-            ) {
-                Button(
-                    onClick = onBack,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = QuartzGreen,
-                        contentColor = Color.White),
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 30.dp, end = 300.dp)
-                        .background(color = QuartzGreen)
-
-                ) {
-                    Text(
-                        text = ">",
-                        fontSize = 35.sp
-                    )
-                }
-            }
+            QuartzTopBar(if (campsiteToEdit == null) "Register Campsite" else "Edit Campsite", onBack)
             Column(modifier = Modifier.padding(bottom = 16.dp)) {
                 Text(
                     text = "Campsite Name",
