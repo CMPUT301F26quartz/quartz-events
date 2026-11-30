@@ -72,14 +72,9 @@ class MainActivity : ComponentActivity() {
  * Manages authentication and displays screens based on the user's role.
  */
 @Composable
-fun QuartzEventsApp() {
+fun QuartzEventsApp(adminSwitch: UserProfile? = null) {
     val repository = remember { AuthRepository() }
-    var currentProfile by remember {
-        mutableStateOf<UserProfile?>(null)
-    }
-    var isLoading by remember {
-        mutableStateOf(true)
-    }
+
     var isSearchScreenVisible by rememberSaveable {
         mutableStateOf(false)
     }
@@ -130,8 +125,12 @@ fun QuartzEventsApp() {
 
     val lotRepo = remember { LotteryRepository() }
 
+    var currentProfile by remember { mutableStateOf<UserProfile?>(adminSwitch) }
+    var isLoading by remember { mutableStateOf(adminSwitch == null) }
+
     //Check if a user is already signed in
     LaunchedEffect(Unit) {
+        if (adminSwitch != null) return@LaunchedEffect
         val uid = repository.getCurrentUserId()
         if (uid != null) {
             repository.getUserProfile(uid) { profile, _ ->
@@ -153,15 +152,16 @@ fun QuartzEventsApp() {
             }
         }
 
-        // Show Login/signup screen
-        currentProfile == null -> {
-            AuthScreen(
-                onAuthenticated = { profile ->
-                    isSearchScreenVisible = false
-                    currentProfile = profile
-                }
-            )
-        }
+                // Show Login/signup screen
+            currentProfile == null -> {
+                AuthScreen(
+                    onAuthenticated = { profile ->
+                        isSearchScreenVisible = false
+                        currentProfile = profile
+                    }
+                )
+            }
+
 
         showMessages -> MessageCenter(currentProfile!!, onBack = { showMessages = false }, onAddCampsite = {
             showMessages = false
