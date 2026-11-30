@@ -319,7 +319,7 @@ fun LotteryUpdateScreen2(
                     modifier = Modifier.size(320.dp, 65.dp)
                         .background(color = Color.LightGray, shape = RoundedCornerShape(10.dp))
                         .testTag("CapacityUpdateField"),
-                    label = { Text("Please Enter the Maximum Entrants into the Lottery, (or zero for unlimited)", color = Color.Gray) }
+                    label = { Text("Maximum entrants (0 for the default of 10)", color = Color.Gray) }
                 )
 
                 Row(
@@ -342,8 +342,9 @@ fun LotteryUpdateScreen2(
                                 fields["bookingStart"] = bookStartInput
                             if (bookEndInput != "" && dateFormat.matches(bookEndInput))
                                 fields["bookingEnd"] = bookEndInput
-                            if (capacityInput != "")
-                                fields["capacity"] = capacityInput.toInt()
+                            capacityInput.toIntOrNull()?.let { capacity ->
+                                fields["capacity"] = if (capacity == 0) 10 else capacity
+                            }
                             if (winNumInput != "")
                                 fields["winNum"] = winNumInput.toInt()
 

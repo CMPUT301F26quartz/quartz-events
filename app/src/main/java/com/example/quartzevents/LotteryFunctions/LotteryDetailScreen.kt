@@ -143,12 +143,9 @@ fun LotteryDetailScreen (
                                 fontWeight = FontWeight.Bold,
                                 color = QuartzGreen
                             )
-                            var status: String = ""
-                            if (lottery.entrants.size == lottery.capacity) {
-                                status = "Unavailable Currently"
-                            } else {
-                                status = "Open for Entry"
-                            }
+                            val capacity = lottery.capacity ?: 0
+                            val isFull = capacity > 0 && lottery.entrants.size >= capacity
+                            val status = if (isFull) "Unavailable Currently" else "Open for Entry"
                             Spacer(modifier = Modifier.padding(top = 10.dp))
                             Text(
                                 "Status: " + status,
@@ -250,6 +247,7 @@ fun LotteryDetailScreen (
                                 horizontalArrangement = Arrangement.Center,
                             ) {
                                 Button(
+                                    enabled = !isFull,
                                     onClick = {
                                         if (entrant != null) {
                                             lotRepo.addEntrant(lottery, entrant)
