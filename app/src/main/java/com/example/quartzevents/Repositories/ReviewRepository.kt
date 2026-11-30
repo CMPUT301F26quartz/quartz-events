@@ -43,7 +43,7 @@ class ReviewRepository {
         onResult: (Boolean, String) -> Unit
     ) {
         val uid = auth.currentUser?.uid
-        if(uid == null) {
+        if (uid == null) {
             onResult(false, "Please sign in first.")
             return
         }
@@ -92,7 +92,7 @@ class ReviewRepository {
             return
         }
 
-        if(text.length > 1000) {
+        if (text.length > 1000) {
             onResult(false, "Review is too long")
             return
         }
@@ -116,6 +116,7 @@ class ReviewRepository {
                 onResult(false, "Failed to submit review.")
             }
     }
+
     /**
      * Gets all ratings for a campsite.
      */
@@ -182,6 +183,68 @@ class ReviewRepository {
         return total.toDouble() / count
     }
 
+    /**
+     * Gets all reviews that have been flagged.
+     */
+    fun getFlaggedReviews(
+        onResult: (List<Review>?, String?) -> Unit
+    ) {
+        reviewsRef
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val reviews = mutableListOf<Review>()
 
+                for (document in snapshot.documents) {
+                    val review = document.toObject(Review::class.java)
+
+                    if (review != null && review.flagged) {
+                        reviews.add(review)
+                    }
+                }
+
+                onResult(reviews, null)
+            }
+            .addOnFailureListener {
+                onResult(null, "Failed to load reviews.")
+            }
+    }
+
+    /**
+     * Gets a review's paired rating
+     */
+    fun getPairedRating(
+        reviewId: String,
+        onResult: (Rating?, String?) -> Unit
+    ){
+        ratingsRef.document(reviewId).get()
+    }
+
+    /**
+     * deletes a review
+     */
+    fun deleteReview(id: String){
+        reviewsRef.whereEqualTo("id", id)
+            .get()
+            .addOnSuccessListener { result ->
+                result.documents.forEach { doc ->
+                    doc.reference.delete()
+                }
+
+            }
+    }
+
+    /**
+     * deletes a rating
+     */
+    fun deleteRating(id: String){
+        ratingsRef.whereEqualTo("id", id)
+            .get()
+            .addOnSuccessListener { result ->
+                result.documents.forEach { doc ->
+                    doc.reference.delete()
+                }
+
+            }
+    }
 
 }

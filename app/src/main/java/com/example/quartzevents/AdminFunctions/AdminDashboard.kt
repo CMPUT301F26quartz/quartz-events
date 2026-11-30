@@ -10,6 +10,8 @@
  *  - manage profiles
  *  - manage images
  *  - view activity log
+ *  - manage ratings and reviews
+ *  - switch roles (entrant or owner)
  *  - logout and return to sign in page
  *
  *  * @param onLogout to support logging out of the user's account
@@ -74,6 +76,7 @@ fun AdminDashboardScreen(onLogout: () -> Unit){
     else if(openActivityLog){AdminActivityLogsScreen({openActivityLog=false})}
     else if(openSettings){AdminSettingsScreen({openSettings=false})}
     else if(openImages){ AdminBrowseImagesScreen({ openImages = false }) }
+    else if(openRatingsAndReviews){AdminRatingsAndReviewsScreen{openRatingsAndReviews = false}}
 
     else {
         Column(
@@ -269,7 +272,7 @@ fun AdminDashboardScreen(onLogout: () -> Unit){
                         .size(350.dp, 80.dp)
                         .background(color = Color(0xFFD9D9D9), shape = RoundedCornerShape(10.dp))
                         //TODO: make cickable lead to ratings and reviews
-                        .clickable { println("Ratings and Reviews Box Clicked") }
+                        .clickable { openRatingsAndReviews = true }
                 ) {
                     //List Icon
                     Image(
