@@ -186,7 +186,17 @@ fun QuartzEventsApp(adminSwitch: UserProfile? = null) {
                         }
                         isSettingsScreenVisible = false
                     }
+                },
+                onDeleted = {
+                    repository.logout()
+                    isSettingsScreenVisible = false
+                    isSearchScreenVisible = false
+                    isReservationsScreenVisible = false
+                    isMakeReservationScreenVisible = false
+                    showMessages = false
+                    currentProfile = null
                 }
+
             )
         }
 

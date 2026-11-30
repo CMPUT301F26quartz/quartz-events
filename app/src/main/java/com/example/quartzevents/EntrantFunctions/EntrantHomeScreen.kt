@@ -26,6 +26,7 @@ import com.example.quartzevents.model.UserProfile
  * @param onMakeReservation Opens the booking screen.
  * @param onReservations Opens the entrant's reservations.
  * @param onSettings Opens the profile and settings screen.
+ * @param onMessages Opens the messages screen.
  */
 @Composable
 fun EntrantHomeScreen(profile: UserProfile, onSearch: () -> Unit, onLogout: () -> Unit, onMessages: () -> Unit, onMakeReservation: () -> Unit, onReservations: () -> Unit, onSettings: () -> Unit) {
@@ -55,7 +56,7 @@ fun EntrantHomeScreen(profile: UserProfile, onSearch: () -> Unit, onLogout: () -
             }
 
             Column(Modifier.fillMaxWidth().padding(18.dp)) {
-                HomeMessages(profile.uid, onMessages)
+                HomeMessages(profile.uid, profile.notificationsEnabled, onMessages)
                 Text("Find Your Next Campsite", color = darkGreen, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(16.dp))
                 Button(

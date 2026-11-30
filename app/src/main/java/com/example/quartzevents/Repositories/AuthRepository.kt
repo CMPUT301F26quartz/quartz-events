@@ -4,6 +4,8 @@ import com.example.quartzevents.model.UserProfile
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.auth.EmailAuthProvider
+import java.time.LocalDate
+import com.google.firebase.firestore.Source
 
 /**
  * Handles user authentication through Firebase Authentication
@@ -33,7 +35,7 @@ class AuthRepository {
         auth.createUserWithEmailAndPassword(email, password)
             .addOnSuccessListener { result ->
                 val uid = result.user?.uid
-                if(uid == null) {
+                if (uid == null) {
                     onResult(false, "Could not get user ID")
                     return@addOnSuccessListener
                 }
@@ -60,7 +62,7 @@ class AuthRepository {
         password: String = "",
         onResult: (Boolean, String?) -> Unit
     ) {
-        if(email != "") {
+        if (email != "") {
             auth.signInWithEmailAndPassword(email, password)
                 .addOnSuccessListener {
                     onResult(true, null)
@@ -77,10 +79,12 @@ class AuthRepository {
     fun getCurrentUserId(): String? {
         return auth.currentUser?.uid
     }
+
     //Logout
     fun logout() {
         auth.signOut()
     }
+
     //Save a user's profile in Firestore
     fun saveUserProfile(
         profile: UserProfile,
@@ -162,6 +166,7 @@ class AuthRepository {
                 onResult(false, it.message)
             }
     }
+
     /**
      * Saves or removes the entrant's profile image,
      */
@@ -237,7 +242,7 @@ class AuthRepository {
             .addOnSuccessListener {
                 val email = user.email
 
-                if(email == null) {
+                if (email == null) {
                     onResult(false, "Email not found")
                     return@addOnSuccessListener
                 }
@@ -262,4 +267,62 @@ class AuthRepository {
                 onResult(false, it.message)
             }
     }
+
+    /**
+     * Deletes the entrant's account if they have no active reservations.
+     */
+    fun deleteProfile(
+        password: String,
+        onResult: (Boolean, String?) -> Unit
+    ) {
+        val user = auth.currentUser ?: return onResult(false, "Not logged in")
+        val email = user.email ?: return onResult(false, "Email not found")
+
+        val credential = EmailAuthProvider.getCredential(email, password)
+
+        user.reauthenticate(credential).addOnSuccessListener {
+            db.collection("Reservations")
+                .whereEqualTo("entrantId", user.uid)
+                .get(Source.SERVER)
+                .addOnSuccessListener { result ->
+                    val active = result.documents.any {
+                        it.getString("status") == "confirmed" &&
+                                (it.getString("endDate") ?: "") >
+                                LocalDate.now().toString()
+                    }
+                    if (active) {
+                        onResult(false, "Resolve active reservations first")
+                    } else {
+                        db.collection("users").document(user.uid)
+                            .delete().addOnSuccessListener {
+                                user.delete()
+                                    .addOnSuccessListener { onResult(true, null) }
+                                    .addOnFailureListener {
+                                        onResult(
+                                            false,
+                                            "Profile removed but account deletion failed"
+                                        )
+                                    }
+                            }.addOnFailureListener { onResult(false, it.message) }
+                    }
+                }.addOnFailureListener { onResult(false, it.message) }
+        }.addOnFailureListener { onResult(false, it.message) }
+    }
+    /**
+     * Saves the entrant's notification preference.
+     */
+    fun updateNotifications(
+        enabled: Boolean,
+        onResult: (Boolean, String?) -> Unit
+    ) {
+        val uid = auth.currentUser?.uid
+            ?: return onResult(false, "Not logged in")
+
+        db.collection("users").document(uid)
+            .update("notificationsEnabled", enabled)
+            .addOnSuccessListener { onResult(true, null) }
+            .addOnFailureListener { onResult(false, it.message) }
+    }
 }
+
+

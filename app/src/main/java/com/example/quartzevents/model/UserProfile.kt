@@ -11,5 +11,6 @@ data class UserProfile(
     val role: String = "entrant",
     val username: String = "",
     val phoneNumber: String = "",
-    val imageUrl: String = ""
+    val imageUrl: String = "",
+    val notificationsEnabled: Boolean = true
 )
