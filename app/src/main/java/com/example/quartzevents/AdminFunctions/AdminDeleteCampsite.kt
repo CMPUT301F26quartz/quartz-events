@@ -1,3 +1,9 @@
+/**
+ * Supports with deleting a campsite, verifying the delete and confirming a delete has been made
+ *
+ */
+
+
 package com.example.quartzevents.AdminFunctions
 
 import androidx.compose.foundation.Image
@@ -32,6 +38,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material3.Surface
 
+
+/**
+ * asking user to confirm if they want to delete the campsite
+ *
+ *  * @param Campsite to be deleted, confirm and cancel will lead to actions after the buttons are pressed
+ *  * @return confirm or cancel buttons being pressed
+ */
 @Composable
 fun VarifyRemoveCampsite(campsite: Campsite?, confirm: () -> Unit, cancel: () -> Unit){
     if(campsite==null){
@@ -133,6 +146,12 @@ fun VarifyRemoveCampsite(campsite: Campsite?, confirm: () -> Unit, cancel: () ->
 
 }
 
+/**
+ * confirms a campsite has been deleted
+ *
+ *  * @param onOkay will lead to actions outside of the function
+ *  * @return onOkay once the okay button is pressed
+ */
 @Composable
 fun DeleteCampsiteConfirmed(onOkay: () -> Unit){
     Box(
@@ -195,6 +214,13 @@ fun DeleteCampsiteConfirmed(onOkay: () -> Unit){
 
 }
 
+
+/**
+ * cancels all reservations of a campsite
+ *
+ *  * @param campId is the id of the campsite to cancel all reservations for
+ *  * @return none
+ */
 fun deleteCampsiteReservations(campId:String?){
     if(campId==null){
         println("error: campsite id is null, cannot remove reservations")

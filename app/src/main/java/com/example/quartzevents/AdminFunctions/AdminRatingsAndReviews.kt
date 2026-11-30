@@ -1,3 +1,7 @@
+/**
+ * Shows all notifications and direct messages between all users
+ */
+
 package com.example.quartzevents.AdminFunctions
 
 import androidx.compose.foundation.background
