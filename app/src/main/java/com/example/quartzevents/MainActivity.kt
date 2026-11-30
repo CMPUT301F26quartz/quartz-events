@@ -45,6 +45,7 @@ import java.time.ZoneOffset
 import com.example.quartzevents.EntrantFunctions.MakeReservationScreen
 import com.example.quartzevents.EntrantFunctions.MyReservationsScreen
 import com.example.quartzevents.EntrantFunctions.EntrantSettingsScreen
+import com.example.quartzevents.OwnerFunctions.ViewLotteryEntrantsScreen
 import com.example.quartzevents.OwnerFunctions.OwnerReservationsScreen
 
 
@@ -109,6 +110,9 @@ fun QuartzEventsApp() {
     var isUpdatingLottery2 by rememberSaveable {
         mutableStateOf(false)
     }
+    var isViewingLotteryEntrants by rememberSaveable {
+        mutableStateOf(false)
+    }
 
     var showMessages by rememberSaveable { mutableStateOf(false) }
 
@@ -164,6 +168,7 @@ fun QuartzEventsApp() {
             isCreatingCampsite = true
         })
         currentProfile?.role == "admin" -> {
+            CheckLotteries()
             AdminDashboardScreen(onLogout = {
                 repository.logout()
                 currentProfile = null
@@ -217,6 +222,7 @@ fun QuartzEventsApp() {
 
             EntrantSearchScreen(
                 currentProfile!!,
+                onAcceptWin = {isSearchScreenVisible = false; isMakeReservationScreenVisible = true},
                 onBack = {
                     isSearchScreenVisible = false
                 }
@@ -261,7 +267,14 @@ fun QuartzEventsApp() {
                         onCreateLottery = { isCreatingLottery1 = true; isViewingLottery = false },
                         onLotterySelect = { id -> selectedLotteryId = id },
                         onUpdateLottery = { isUpdatingLottery1 = true; isViewingLottery = false },
-                        onBack = { isViewingLottery = false }
+                        onBack = { isViewingLottery = false },
+                        onEntrantClick = {  isViewingLotteryEntrants = true; isViewingLottery = false }
+                    )
+
+                } else if (isViewingLotteryEntrants && selectedLotteryId != null) {
+                    ViewLotteryEntrantsScreen(
+                        selectedLotteryId!!,
+                        onBack = { isViewingLotteryEntrants = false; isViewingLottery = true; selectedLotteryId = null }
                     )
 
                 } else if (isCreatingLottery1) {
@@ -378,6 +391,7 @@ fun RoleHomeScreen(
     onSettings: () -> Unit
 ) {
     if (profile.role == "entrant") {
+        CheckLotteries()
         EntrantHomeScreen(profile, onSearch, onLogout, onMessages, onMakeReservation, onReservations, onSettings)
         return
     }

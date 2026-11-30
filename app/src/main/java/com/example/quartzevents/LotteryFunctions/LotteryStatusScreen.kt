@@ -39,6 +39,10 @@ import com.example.quartzevents.Repositories.CampsiteRepoMain
 import com.example.quartzevents.Repositories.LotteryRepository
 import com.example.quartzevents.Repositories.UserRepoMain
 
+private val QuartzGreen = Color(0xFF254D3C)
+private val QuartzWhite = Color(0xFFFFFFFF)
+private val QuartzCream = Color(0xFFF7F5ED)
+
 @Composable
 fun LotteryStatusScreen (
     lotteryId: String,
@@ -91,13 +95,13 @@ fun LotteryStatusScreen (
                 )
                 Column(
                     modifier = Modifier.fillMaxSize()
-                        .background(MaterialTheme.colorScheme.secondary)
+                        .background(QuartzCream)
                 ) {
                     Row(
                         horizontalArrangement = Arrangement.Start,
                         verticalAlignment = Alignment.Bottom,
                         modifier = Modifier.fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.primary)
+                            .background(QuartzGreen)
                             .padding(vertical = 45.dp)
                     ) {
                         IconButton(
@@ -107,7 +111,7 @@ fun LotteryStatusScreen (
                             Icon(
                                 painter = painterResource(R.drawable.arrow_back),
                                 contentDescription = "Back Button",
-                                tint = MaterialTheme.colorScheme.secondary
+                                tint = QuartzCream
                             )
                         }
 
@@ -117,7 +121,7 @@ fun LotteryStatusScreen (
                             "Lottery Status",
                             fontSize = 30.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.secondary
+                            color = QuartzCream
                         )
                     }
                     Spacer(modifier = Modifier.padding(top = 5.dp))
@@ -125,7 +129,7 @@ fun LotteryStatusScreen (
                     Text(
                         "My Lottery Entry",
                         fontSize = 24.sp,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = QuartzGreen,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(20.dp)
                     )
@@ -175,7 +179,7 @@ fun LotteryStatusScreen (
                                 Text(
                                     "Joined Waiting List",
                                     fontSize = 14.sp,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    color = QuartzGreen,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier.padding(5.dp)
                                 )
@@ -199,7 +203,7 @@ fun LotteryStatusScreen (
                     Text(
                         "Entry Details",
                         fontSize = 20.sp,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = QuartzGreen,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(start = 20.dp, top = 25.dp)
                     )
@@ -278,12 +282,12 @@ fun LotteryStatusScreen (
                                     onRemove()
                                 }
                             },
-                            border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                            border = BorderStroke(2.dp, QuartzGreen)
                         ) {
                             Text(
                                 "Leave Waiting List",
                                 fontSize = 20.sp,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = QuartzGreen,
                                 fontWeight = FontWeight.SemiBold,
                             )
                         }

@@ -21,8 +21,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.quartzevents.LotteryFunctions.LotteryDetailScreen
+import com.example.quartzevents.LotteryFunctions.LotteryResultsDisplay
 import com.example.quartzevents.LotteryFunctions.LotteryStatusScreen
 import com.example.quartzevents.Repositories.CampsiteInfoRepository
+import com.example.quartzevents.Repositories.LotteryRepository
 import com.example.quartzevents.model.UserProfile
 import com.example.quartzevents.qr.ScanCampsiteQrButton
 
@@ -43,7 +45,7 @@ private enum class SearchPage { SEARCH, FILTERS, RESULTS }
  * @param onBack Returns to the entrant home page.
  */
 @Composable
-fun EntrantSearchScreen(profile: UserProfile, onBack: () -> Unit) {
+fun EntrantSearchScreen(profile: UserProfile, onAcceptWin: () -> Unit, onBack: () -> Unit) {
     var searchText by remember { mutableStateOf("") }
     var filters by remember { mutableStateOf(CampsiteFilters()) }
     var page by remember { mutableStateOf(SearchPage.SEARCH) }
@@ -51,143 +53,194 @@ fun EntrantSearchScreen(profile: UserProfile, onBack: () -> Unit) {
     var selectedLotteryId by rememberSaveable { mutableStateOf<String?>(null) }
     var reloadCount by remember { mutableIntStateOf(0) }
     val repository = remember(reloadCount) { CampsiteInfoRepository() }
+    val lotRepo = remember { LotteryRepository() }
+
     val campsites = repository.campsites
     val isLoading = repository.isLoading
     val errorMessage = repository.errorMessage
-
-    DisposableEffect(repository) {
-        // Stop the old listener when leaving this screen or retrying.
-        onDispose {
-            repository.stopListening()
-        }
-    }
-
-    val campsiteId = selectedCampsiteId
-    var isViewingLotDetail by rememberSaveable() {mutableStateOf(false)}
-    var isViewingLotStatus by rememberSaveable() {mutableStateOf(false)}
-    if (campsiteId != null) {
-         if (isViewingLotDetail && selectedLotteryId != null) {
-            LotteryDetailScreen(
-                selectedLotteryId!!,
-                profile.uid,
-                onAddClick = { isViewingLotStatus = true; isViewingLotDetail = false },
-                onBack = { isViewingLotDetail = false; selectedLotteryId = null }
-            )
-        } else if (isViewingLotStatus && selectedLotteryId != null) {
-            LotteryStatusScreen(
-                selectedLotteryId!!,
-                profile.uid,
-                onRemove = { isViewingLotStatus = false; selectedLotteryId = null; selectedCampsiteId = null},
-                onBack = { isViewingLotStatus = false; isViewingLotDetail = true }
-            )
-        } else {
-            CampsiteDetailsScreen(
-                campsiteId,
-                onClick = {
-                    id -> selectedLotteryId = id
-                    isViewingLotDetail = true
-                },
-                onBack = { selectedCampsiteId = null },
-                repository = repository
-            )
-        }
-        return
-    }
-
-    if (page == SearchPage.FILTERS) {
-        EntrantFilterScreen(
-            initialFilters = filters,
-            onBack = { page = SearchPage.SEARCH },
-            onApply = { selectedFilters ->
-                filters = selectedFilters
-                page = SearchPage.RESULTS
+    when {
+        lotRepo.isLoading -> {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
             }
-        )
-        return
-    }
+        }
 
-    if (page == SearchPage.RESULTS) {
-        EntrantSearchResultsScreen(
-            searchText = searchText.trim(),
-            filters = filters,
-            campsites = campsites,
-            isLoading = isLoading,
-            errorMessage = errorMessage,
-            onRetry = { reloadCount++ },
-            onBack = { page = SearchPage.SEARCH },
-            onCampsiteClick = { selectedCampsiteId = it }
-        )
-        return
-    }
-
-    BackHandler(onBack = onBack)
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(backgroundCream)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-            .imePadding()
-    ) {
-        SearchHeader(onBack = onBack)
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .padding(horizontal = pagePadding)
-        ) {
-            SearchControls(
-                searchText = searchText,
-                onTextChange = { searchText = it },
-                onFilters = { page = SearchPage.FILTERS }
-            )
-
-            ScanCampsiteQrButton { selectedCampsiteId = it }
-            if (!filters.isEmpty) {
-                Text(describeFilters(filters), color = textDark)
-                Spacer(modifier = Modifier.height(itemSpacing))
-            }
-
+        lotRepo.errorMessage != null -> {
             Text(
-                text = "Available Campsites",
-                color = darkGreen,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold
+                text = lotRepo.errorMessage ?: "Unable to load lotteries"
             )
+        }
 
-            Spacer(modifier = Modifier.height(itemSpacing))
-
-            when {
-                isLoading -> Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = darkGreen)
+        else -> {
+            DisposableEffect(repository) {
+                // Stop the old listener when leaving this screen or retrying.
+                onDispose {
+                    repository.stopListening()
+                    lotRepo.stopListening()
                 }
-                errorMessage != null -> Column(Modifier.weight(1f)) {
-                    Text(errorMessage!!, color = textDark)
-                    TextButton(onClick = { reloadCount++ }) { Text("Retry", color = darkGreen) }
-                }
-                else -> CampsiteList(
-                    campsites = campsites,
-                    onCampsiteClick = { selectedCampsiteId = it },
-                    modifier = Modifier.weight(1f)
-                )
             }
 
-            Button(
-                onClick = { page = SearchPage.RESULTS },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 16.dp)
-                    .heightIn(min = 48.dp),
-                shape = RoundedCornerShape(cornerRadius),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = darkGreen,
-                    contentColor = Color.White
+            val campsiteId = selectedCampsiteId
+            var isViewingLotDetail by rememberSaveable() { mutableStateOf(false) }
+            var isViewingLotStatus by rememberSaveable() { mutableStateOf(false) }
+            var isViewingLotResults by rememberSaveable() { mutableStateOf(false) }
+            if (campsiteId != null) {
+                if (isViewingLotResults) {
+                    LotteryResultsDisplay(
+                        profile.uid,
+                        selectedLotteryId!!,
+                        onAccept = onAcceptWin,
+                        onDecline = {isViewingLotResults = false; selectedLotteryId = null; selectedCampsiteId = null},
+                        onBack = {isViewingLotResults = false; selectedLotteryId = null}
+                    )
+
+                } else if (isViewingLotDetail && selectedLotteryId != null) {
+                    LotteryDetailScreen(
+                        selectedLotteryId!!,
+                        profile.uid,
+                        onAddClick = { isViewingLotStatus = true; isViewingLotDetail = false },
+                        onBack = { isViewingLotDetail = false; selectedLotteryId = null }
+                    )
+                } else if (isViewingLotStatus && selectedLotteryId != null) {
+                    LotteryStatusScreen(
+                        selectedLotteryId!!,
+                        profile.uid,
+                        onRemove = {
+                            isViewingLotStatus = false; selectedLotteryId =
+                            null; selectedCampsiteId = null
+                        },
+                        onBack = { isViewingLotStatus = false; isViewingLotDetail = true }
+                    )
+                } else {
+                    CampsiteDetailsScreen(
+                        campsiteId,
+                        onClick = { id ->
+                            selectedLotteryId = id
+                            val lottery = lotRepo.getLottery(selectedLotteryId!!)
+                            if (lottery != null && lottery.drawComplete)
+                                isViewingLotResults = true
+                            else if (lottery == null)
+                                throw Error("Could not find lottery")
+                            else
+                                isViewingLotDetail = true
+                        },
+                        onBack = { selectedCampsiteId = null },
+                        repository = repository
+                    )
+                }
+                return
+            }
+
+            if (page == SearchPage.FILTERS) {
+                EntrantFilterScreen(
+                    initialFilters = filters,
+                    onBack = { page = SearchPage.SEARCH },
+                    onApply = { selectedFilters ->
+                        filters = selectedFilters
+                        page = SearchPage.RESULTS
+                    }
                 )
-            ) { Text("Search", fontWeight = FontWeight.Bold) }
+                return
+            }
+
+            if (page == SearchPage.RESULTS) {
+                EntrantSearchResultsScreen(
+                    searchText = searchText.trim(),
+                    filters = filters,
+                    campsites = campsites,
+                    isLoading = isLoading,
+                    errorMessage = errorMessage,
+                    onRetry = { reloadCount++ },
+                    onBack = { page = SearchPage.SEARCH },
+                    onCampsiteClick = { selectedCampsiteId = it }
+                )
+                return
+            }
+
+            BackHandler(onBack = onBack)
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(backgroundCream)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                    .imePadding()
+            ) {
+                SearchHeader(onBack = onBack)
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(horizontal = pagePadding)
+                ) {
+                    SearchControls(
+                        searchText = searchText,
+                        onTextChange = { searchText = it },
+                        onFilters = { page = SearchPage.FILTERS }
+                    )
+
+                    ScanCampsiteQrButton { selectedCampsiteId = it }
+                    if (!filters.isEmpty) {
+                        Text(describeFilters(filters), color = textDark)
+                        Spacer(modifier = Modifier.height(itemSpacing))
+                    }
+
+                    Text(
+                        text = "Available Campsites",
+                        color = darkGreen,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Spacer(modifier = Modifier.height(itemSpacing))
+
+                    when {
+                        isLoading -> Box(
+                            Modifier.weight(1f).fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator(color = darkGreen)
+                        }
+
+                        errorMessage != null -> Column(Modifier.weight(1f)) {
+                            Text(errorMessage!!, color = textDark)
+                            TextButton(onClick = { reloadCount++ }) {
+                                Text(
+                                    "Retry",
+                                    color = darkGreen
+                                )
+                            }
+                        }
+
+                        else -> CampsiteList(
+                            campsites = campsites,
+                            onCampsiteClick = { selectedCampsiteId = it },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    Button(
+                        onClick = { page = SearchPage.RESULTS },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 16.dp)
+                            .heightIn(min = 48.dp),
+                        shape = RoundedCornerShape(cornerRadius),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = darkGreen,
+                            contentColor = Color.White
+                        )
+                    ) { Text("Search", fontWeight = FontWeight.Bold) }
+                }
+            }
         }
     }
 }
+
 
 /** Displays the search page title and back button. */
 @Composable
