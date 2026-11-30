@@ -166,6 +166,9 @@ fun QuartzEventsApp(adminSwitch: UserProfile? = null) {
         showMessages -> MessageCenter(currentProfile!!, onBack = { showMessages = false }, onAddCampsite = {
             showMessages = false
             isCreatingCampsite = true
+        }, onAcceptWin = {
+            showMessages = false
+            isMakeReservationScreenVisible = true
         })
         currentProfile?.role == "admin" -> {
             CheckLotteries()

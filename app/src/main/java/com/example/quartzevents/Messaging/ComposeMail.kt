@@ -22,6 +22,12 @@ import kotlin.uuid.Uuid
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 
+/**
+ * Composes a waitlist broadcast or a message between the two parties to a reservation.
+ *
+ * @param replyTo The original direct message when replying to an existing reservation contact.
+ * @param onSent Receives the number of recipients after the send succeeds.
+ */
 @OptIn(ExperimentalUuidApi::class)
 @Composable
 internal fun ComposeMail(uid: String, owner: Boolean, replyTo: Message?, onAddCampsite: () -> Unit,

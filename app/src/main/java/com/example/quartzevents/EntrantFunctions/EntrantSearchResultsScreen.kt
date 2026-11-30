@@ -107,10 +107,11 @@ internal fun filterCampsites(
     }.sortedBy { it.name.lowercase() }
 }
 
-/** Builds a short display summary of the selected location and guest count. */
+/** Summarizes the selected location, stay dates, and guest count above the results. */
 internal fun describeFilters(filters: CampsiteFilters): String {
     val parts = mutableListOf<String>()
     if (filters.location.isNotBlank()) parts.add(filters.location)
+    if (filters.checkIn.isNotBlank()) parts.add("${filters.checkIn} – ${filters.checkOut}")
     if (filters.guests != null) parts.add("Guests: ${filters.guests}")
     return parts.joinToString(" · ").ifEmpty { "No filters selected" }
 }
@@ -196,7 +197,11 @@ fun EntrantSearchResultsScreen(
                             modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
                     }
                     if (matches.isEmpty()) {
-                        item { Text("No campsites match. Try another name, location or guest count.", color = textGray) }
+                        item {
+                            val message = if (filters.checkIn.isBlank()) "No campsites match. Try another name, location or guest count."
+                                else "No campsites match this stay. Try different dates or filters."
+                            Text(message, color = textGray)
+                        }
                     }
                     items(matches, key = { it.id }) { campsite ->
                         ResultCard(campsite, onClick = { onCampsiteClick(campsite.id) })
@@ -249,6 +254,7 @@ private fun ResultCard(campsite: CampsiteInfo, onClick: () -> Unit) {
     }
 }
 
+/** Displays the average score when the campsite has a rating. */
 @Composable
 internal fun CampsiteSummaryRating(rating: Double?) {
     if (rating != null) Text("★ ${"%.1f".format(rating)} / 5", color = darkGreen, fontSize = 13.sp)

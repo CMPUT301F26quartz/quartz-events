@@ -1,5 +1,8 @@
 package com.example.quartzevents.Classes
 
+/** Shared Firestore fields for direct reservation messages and notifications.
+ * [documentId] identifies the row in the inbox or sent folder.
+ */
 open class Message(
     var type: String = "",
     var senderId: String = "",

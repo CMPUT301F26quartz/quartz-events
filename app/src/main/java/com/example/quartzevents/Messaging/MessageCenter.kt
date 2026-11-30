@@ -23,6 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.quartzevents.Repositories.MessageRepo
+import com.example.quartzevents.EntrantFunctions.rememberReservationCsvDownload
+import com.example.quartzevents.LotteryFunctions.LotteryResultsDisplay
 import com.example.quartzevents.model.UserProfile
 import com.example.quartzevents.ui.theme.Beige1
 import com.example.quartzevents.ui.theme.Green1
@@ -30,8 +32,10 @@ import com.example.quartzevents.ui.theme.Green1
 private val mailColors = lightColorScheme(primary = Green1, surface = Beige1,
     secondaryContainer = Green1, onSecondaryContainer = Color.White)
 
+/** Stores the inbox IDs already seen by each account on this device. */
 private fun Context.inboxHistory() = getSharedPreferences("seen_inbox_messages", Context.MODE_PRIVATE)
 
+/** Provides the shared toolbar and inset padding for mailbox screens. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MailPage(title: String, onBack: () -> Unit, action: @Composable RowScope.() -> Unit,
@@ -51,9 +55,15 @@ internal fun MailPage(title: String, onBack: () -> Unit, action: @Composable Row
     }
 }
 
+/**
+ * Displays the signed-in user's inbox, sent messages, and reservation receipts.
+ *
+ * @param onAddCampsite Opens campsite creation from the owner composer.
+ * @param onAcceptWin Opens booking from the selected lottery result.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MessageCenter(profile: UserProfile, onBack: () -> Unit, onAddCampsite: () -> Unit) {
+fun MessageCenter(profile: UserProfile, onBack: () -> Unit, onAddCampsite: () -> Unit, onAcceptWin: () -> Unit) {
     var sent by rememberSaveable(profile.uid) { mutableStateOf(false) }
     var notificationsOnly by rememberSaveable(profile.uid) { mutableStateOf(false) }
     var newMessage by rememberSaveable(profile.uid) { mutableStateOf(false) }
@@ -61,7 +71,17 @@ fun MessageCenter(profile: UserProfile, onBack: () -> Unit, onAddCampsite: () ->
     var receipt by rememberSaveable(profile.uid) { mutableStateOf("") }
     var retry by remember { mutableIntStateOf(0) }
     var expanded by rememberSaveable(profile.uid) { mutableStateOf<String?>(null) }
-    val repo = remember(profile.uid, sent, retry, profile.notificationsEnabled) { MessageRepo.mailboxFor(profile.uid, sent, profile.notificationsEnabled) }
+    var selectedDraw by rememberSaveable(profile.uid) { mutableStateOf<String?>(null) }
+    selectedDraw?.let { id ->
+        val back = { selectedDraw = null }
+        BackHandler(onBack = back)
+        LotteryResultsDisplay(profile.uid, id, onAccept = onAcceptWin, onDecline = back, onBack = back)
+        return
+    }
+    val downloadCsv = rememberReservationCsvDownload { receipt = "Could not save the CSV. Please try again." }
+    val repo = remember(profile.uid, sent, retry, profile.notificationsEnabled) {
+        MessageRepo.mailboxFor(profile.uid, sent, profile.notificationsEnabled)
+    }
     DisposableEffect(repo) { onDispose { repo.stopListening() } }
     val reply = replyId?.let { id -> repo.getAllMessages().find { it.documentId == id } }
     val closeComposer = { newMessage = false; replyId = null }
@@ -120,7 +140,13 @@ fun MessageCenter(profile: UserProfile, onBack: () -> Unit, onAddCampsite: () ->
                     items(groups.entries.toList(), key = { it.key }) { (key, deliveries) ->
                         val notice = deliveries.first()
                         val open = expanded == key
-                        Column(Modifier.fillMaxWidth().clickable { expanded = if (open) null else key }
+                        Column(Modifier.fillMaxWidth().clickable {
+                            if (!sent && profile.role == "entrant" && notice.kind == "lottery_won" && notice.documentId.startsWith("draw/")) {
+                                selectedDraw = notice.documentId.removePrefix("draw/")
+                            } else {
+                                expanded = if (open) null else key
+                            }
+                        }
                             .padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 val contact = when {
@@ -142,6 +168,11 @@ fun MessageCenter(profile: UserProfile, onBack: () -> Unit, onAddCampsite: () ->
                             if (open && !sent && notice.type == "direct" && notice.reservationId.isNotBlank()) {
                                 TextButton(onClick = { replyId = notice.documentId }) { Text("Reply") }
                             }
+                            if (open && !sent && notice.kind == "reservation_confirmed") {
+                                repo.reservationForReceipt(notice.reservationId)?.let { reservation ->
+                                    OutlinedButton(onClick = { downloadCsv(reservation) }) { Text("Download CSV") }
+                                }
+                            }
                         }
                         HorizontalDivider()
                     }
@@ -151,22 +182,23 @@ fun MessageCenter(profile: UserProfile, onBack: () -> Unit, onAddCampsite: () ->
     }
 }
 
-/** Keeps the mailbox reachable on an empty account and surfaces new draw results on the home page. */
+/** Opens the inbox and shows a badge for unread messages. */
 @Composable
 internal fun HomeMessages(uid: String, notificationsEnabled: Boolean = true, onOpen: () -> Unit) {
     val repo = remember(uid, notificationsEnabled) { MessageRepo.mailboxFor(uid, false, notificationsEnabled) }
     DisposableEffect(repo) { onDispose { repo.stopListening() } }
     val history = LocalContext.current.inboxHistory()
     val seen = remember(uid, history) { history.getStringSet(uid, emptySet()).orEmpty() }
-    val hasUnread = repo.getAllMessages().any { it.documentId !in seen }
-    val result = repo.getAllNotifications().filter {
-        it.kind in setOf("draw_complete", "lottery_won", "lottery_lost")
-    }.maxByOrNull { it.sentAt?.seconds ?: 0L }
-    result?.let { Text(it.title, style = MaterialTheme.typography.titleMedium) }
+    InboxButton(hasUnread = repo.getAllMessages().any { it.documentId !in seen }, onOpen = onOpen)
+}
+
+/** Keeps the same mailbox action available in both read and unread states. */
+@Composable
+internal fun InboxButton(hasUnread: Boolean, onOpen: () -> Unit) {
     Box {
         OutlinedButton(onClick = onOpen, modifier = Modifier.semantics {
             if (hasUnread) stateDescription = "New messages"
-        }) { Text(if (result == null) "Messages" else "View messages") }
+        }) { Text("Messages") }
         if (hasUnread) {
             Badge(modifier = Modifier.align(Alignment.TopEnd).offset(x = (-2).dp, y = 5.dp),
                 containerColor = Color(0xFFBA1A1A))

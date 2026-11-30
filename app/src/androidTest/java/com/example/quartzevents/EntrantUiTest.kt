@@ -1,30 +1,97 @@
 package com.example.quartzevents
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.*
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.quartzevents.EntrantFunctions.CampsiteDetailsContent
+import com.example.quartzevents.EntrantFunctions.CampsiteFilters
+import com.example.quartzevents.EntrantFunctions.CampsiteInfo
+import com.example.quartzevents.EntrantFunctions.EntrantFilterScreen
+import com.example.quartzevents.EntrantFunctions.EntrantSearchResultsScreen
+import com.example.quartzevents.EntrantFunctions.EntrantSearchScreen
+import com.example.quartzevents.EntrantFunctions.campsiteIdFromLink
+import com.example.quartzevents.model.UserProfile
+import com.example.quartzevents.Classes.Message
+import com.example.quartzevents.Messaging.ComposeMail
+import com.example.quartzevents.Messaging.InboxButton
+import com.example.quartzevents.qr.ShowCampsiteQrButton
 import com.example.quartzevents.ui.theme.QuartzEventsTheme
+import com.google.zxing.BinaryBitmap
+import com.google.zxing.RGBLuminanceSource
+import com.google.zxing.common.HybridBinarizer
+import com.google.zxing.qrcode.QRCodeReader
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Basic entrant page interactions. */
+/** Entrant interactions for campsite search, promotional codes, and the mailbox. */
 @RunWith(AndroidJUnit4::class)
 class EntrantUiTest {
     @get:Rule
     val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
     @Test
+    fun mailbox_button_opens_inbox_and_only_marks_unread_messages() {
+        val unread = mutableStateOf(true)
+        var opened = false
+        composeTestRule.setContent {
+            QuartzEventsTheme { InboxButton(unread.value) { opened = true } }
+        }
+        val button = composeTestRule.onNodeWithText("Messages")
+        val newMessages = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "New messages")
+        button.assert(newMessages).performClick()
+        composeTestRule.runOnIdle {
+            assertTrue(opened)
+            unread.value = false
+        }
+        button.assertIsDisplayed().assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
+    }
+
+    @Test
+    fun reservation_reply_shows_contact_and_requires_a_nonblank_message() {
+        val original = Message("direct", "owner", "entrant", "Which night works?").apply {
+            senderName = "Pine Owner"
+            reservationId = "R1"
+        }
+        composeTestRule.setContent {
+            QuartzEventsTheme { ComposeMail("entrant", false, original, {}, {}, {}) }
+        }
+        composeTestRule.onNodeWithText("To Pine Owner").assertExists()
+        composeTestRule.onNodeWithText(original.message).assertExists()
+        val send = composeTestRule.onNodeWithText("Send")
+        send.assertIsNotEnabled()
+        composeTestRule.onNodeWithText("Message").performTextInput("   ")
+        send.assertIsNotEnabled()
+        composeTestRule.onNodeWithText("Message").performTextInput("Friday")
+        send.assertIsEnabled()
+    }
+
+    @Test
+    fun campsite_link_rejects_unrelated_links_and_nested_document_paths() {
+        for (link in listOf("https://campsite/pine", "quartz://lottery/pine",
+            "quartz://campsite/pine/extra", "quartz://campsite/pine%2Fextra")) {
+            assertNull(link, campsiteIdFromLink(link))
+        }
+    }
+
+    @Test
     fun navigate_to_filters_apply_and_return_to_search() {
         composeTestRule.setContent {
-            QuartzEventsTheme { EntrantSearchScreen(onBack = {}) }
+            QuartzEventsTheme { EntrantSearchScreen(profile = UserProfile(uid = "test-entrant"), onAcceptWin = {}, onBack = {}) }
         }
 
+        composeTestRule.onNodeWithText("Scan QR Code").assertIsDisplayed()
         composeTestRule.onNodeWithTag("campsiteSearchInput").performTextInput("Pine")
         composeTestRule.onNodeWithText("Filters").performClick()
         composeTestRule.onNodeWithText("Filter Campsites").assertExists()
+        composeTestRule.onNodeWithText("Select dates").assertExists()
 
         composeTestRule.onNodeWithTag("locationInput").performTextInput("Alberta")
         composeTestRule.onNodeWithTag("guestInput").performScrollTo().performTextInput("2")
@@ -32,7 +99,7 @@ class EntrantUiTest {
 
         composeTestRule.onNodeWithText("Search Results").assertExists()
         composeTestRule.onNodeWithText("Alberta · Guests: 2").assertExists()
-        composeTestRule.onNodeWithText("Back to Search").performClick()
+        composeTestRule.onNodeWithText("Back to Search").performSemanticsAction(SemanticsActions.OnClick)
         composeTestRule.onNodeWithText("Find a Campsite").assertExists()
         composeTestRule.onNodeWithTag("campsiteSearchInput").assertTextContains("Pine")
     }
@@ -42,13 +109,28 @@ class EntrantUiTest {
         var appliedFilters: CampsiteFilters? = null
         composeTestRule.setContent {
             QuartzEventsTheme {
-                EntrantFilterScreen(CampsiteFilters(location = "Alberta", guests = 2), {}, { appliedFilters = it })
+                EntrantFilterScreen(CampsiteFilters("Alberta", 2, "2099-07-01", "2099-07-03"), {}, { appliedFilters = it })
             }
         }
 
         composeTestRule.onNodeWithText("Reset").performClick()
         composeTestRule.onNodeWithText("Apply Filters").performClick()
         composeTestRule.runOnIdle { assertEquals(CampsiteFilters(), appliedFilters) }
+    }
+
+    @Test
+    fun stay_dates_require_both_dates_and_apply_with_guest_count() {
+        var applied: CampsiteFilters? = null
+        composeTestRule.setContent {
+            QuartzEventsTheme { EntrantFilterScreen(CampsiteFilters(guests = 2), {}, { applied = it }) }
+        }
+        composeTestRule.onNodeWithText("Select dates").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Check-in").performTextInput("2099-07-01")
+        composeTestRule.onNodeWithText("Done").assertIsNotEnabled()
+        composeTestRule.onNodeWithText("Check-out").performTextInput("2099-07-03")
+        composeTestRule.onNodeWithText("Done").performClick()
+        composeTestRule.onNodeWithText("Apply Filters").performClick()
+        composeTestRule.runOnIdle { assertEquals(CampsiteFilters("", 2, "2099-07-01", "2099-07-03"), applied) }
     }
 
     @Test
@@ -87,7 +169,7 @@ class EntrantUiTest {
         val campsite = CampsiteInfo("pine", "Pine Ridge Campground", "Hinton, Alberta", 8,
             description = "Drinking water and picnic tables.", rules = "Quiet hours begin at 10 pm.")
         composeTestRule.setContent {
-            QuartzEventsTheme { CampsiteDetailsContent(campsite) }
+            QuartzEventsTheme { CampsiteDetailsContent(campsite, onClick = {}) }
         }
 
         composeTestRule.onNodeWithText("Pine Ridge Campground").assertExists()
@@ -95,6 +177,28 @@ class EntrantUiTest {
         composeTestRule.onNodeWithText("Maximum occupancy: 8 guests").assertExists()
         composeTestRule.onNodeWithText("Drinking water and picnic tables.").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("Quiet hours begin at 10 pm.").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun displayed_qr_codes_open_their_respective_campsites() {
+        val campsiteId = mutableStateOf("pine")
+        composeTestRule.setContent {
+            QuartzEventsTheme { ShowCampsiteQrButton(campsiteId.value, "Test Camp") }
+        }
+
+        for (id in listOf("pine", "Lake #2")) {
+            composeTestRule.runOnIdle { campsiteId.value = id }
+            composeTestRule.onNodeWithText("Show QR Code").performClick()
+            val image = composeTestRule.onNodeWithContentDescription("QR code for Test Camp")
+                .captureToImage().toPixelMap()
+            val pixels = IntArray(image.width * image.height) { i ->
+                image[i % image.width, i / image.width].toArgb()
+            }
+            val source = RGBLuminanceSource(image.width, image.height, pixels)
+            val link = QRCodeReader().decode(BinaryBitmap(HybridBinarizer(source))).text
+            assertEquals(id, campsiteIdFromLink(link))
+            composeTestRule.onNodeWithContentDescription("Back").performClick()
+        }
     }
 
     @Test

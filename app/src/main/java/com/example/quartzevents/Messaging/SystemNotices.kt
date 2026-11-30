@@ -20,7 +20,11 @@ internal fun Reservation.confirmationNotice(id: String): Notification? {
     }
 }
 
-/** A personal inbox and the admin log render the same saved draw outcome. */
+/**
+ * Builds winner, non-winner, and organizer notices from the saved draw outcome.
+ *
+ * @param inboxUid The account receiving a personal notice, or null for the complete admin log.
+ */
 internal fun drawNotices(id: String, name: String, owner: String?, entrants: Set<String>,
                          winners: Set<String>, drawnAt: Timestamp?, inboxUid: String?): List<Notification> {
     val draw = Lottery(name = name)
