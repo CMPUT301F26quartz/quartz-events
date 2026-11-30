@@ -1,6 +1,7 @@
 package com.example.quartzevents.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
@@ -15,6 +16,19 @@ import com.example.quartzevents.ui.theme.Green1
 
 private val pageColors = lightColorScheme(primary = Green1, surface = Beige1,
     secondaryContainer = Green1, onSecondaryContainer = Color.White)
+
+/** Shared logout button for the bottom of the entrant and owner home screens. */
+@Composable
+internal fun HomeLogoutButton(onLogout: () -> Unit) {
+    TextButton(
+        onClick = onLogout,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp).heightIn(min = 48.dp),
+        shape = RoundedCornerShape(8.dp),
+        colors = ButtonDefaults.textButtonColors(containerColor = Color(0xFFD9D9D9), contentColor = Color(0xFF244D3D))
+    ) {
+        Text("Log Out", fontWeight = FontWeight.Bold)
+    }
+}
 
 /** Shared back arrow, title and optional actions for Quartz screens. */
 @OptIn(ExperimentalMaterial3Api::class)
