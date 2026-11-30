@@ -1,3 +1,8 @@
+/**
+ * Supports with deleting a rating/review, verifying the delete and confirming a delete has been made
+ *
+ */
+
 package com.example.quartzevents.AdminFunctions
 
 import android.util.Log
@@ -31,6 +36,16 @@ import androidx.compose.ui.unit.sp
 import com.example.quartzevents.Classes.Rating
 import com.example.quartzevents.Classes.Review
 
+
+/**
+ * asking user to confirm if they want to delete the rating/review
+ *
+ *  * @param review to be deleted, rating if there is an attached rating to the review,
+ *              reviewerName is the string name of the entrant who made the review,
+ *              campsiteName is the string name of the campsite the review was for,
+ *              confirm and cancel will lead to actions after the buttons are pressed
+ *  * @return confirm or cancel buttons being pressed
+ */
 @Composable
 fun VarifyDeleteReview(review: Review?, rating: Rating? = null, reviewerName:String, campsiteName:String, confirm: () -> Unit, cancel: () -> Unit){
     if(review==null){
@@ -139,6 +154,13 @@ fun VarifyDeleteReview(review: Review?, rating: Rating? = null, reviewerName:Str
 
 }
 
+
+/**
+ * confirms a review has been deleted
+ *
+ *  * @param onOkay will lead to actions outside of the function
+ *  * @return onOkay once the okay button is pressed
+ */
 @Composable
 fun DeleteReviewConfirmed(onOkay: () -> Unit){
     Box(

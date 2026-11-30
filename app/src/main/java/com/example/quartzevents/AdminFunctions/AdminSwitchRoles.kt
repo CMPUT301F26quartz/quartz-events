@@ -1,3 +1,7 @@
+/**
+ * allows admin to switch into entrant or owner accounts
+ */
+
 package com.example.quartzevents.AdminFunctions
 
 import androidx.compose.foundation.layout.Box
@@ -16,6 +20,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 
+
+/**
+ * logs admin out of admin account and logins them into the admin-entrant account
+ */
 @Composable
 fun SwitchToEntrant() {
     val repo = remember { AuthRepository() }
@@ -52,6 +60,10 @@ fun SwitchToEntrant() {
     }
 }
 
+
+/**
+ * logs admin out of admin account and logins them into the admin-owner account
+ */
 @Composable
 fun SwitchToOwner() {
     val repo = remember { AuthRepository() }
