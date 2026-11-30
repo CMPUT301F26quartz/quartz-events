@@ -21,11 +21,14 @@
 
 package com.example.quartzevents.AdminFunctions
 
+import android.R
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -34,6 +37,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -44,6 +48,8 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -67,16 +73,17 @@ fun AdminDashboardScreen(onLogout: () -> Unit){
     var openImages by remember { mutableStateOf(false) }
     var openActivityLog by remember { mutableStateOf(false) }
     var openRatingsAndReviews by remember { mutableStateOf(false) }
-    var openSettings by remember { mutableStateOf(false) }
+    var seeRoles by remember { mutableStateOf(false) }
+    var switchToEntrant by remember { mutableStateOf(false) }
+    var switchToOwner by remember { mutableStateOf(false) }
 
-
-    //TODO: add redirections to other screens
     if(openCampsites){AdminBrowseCampsitesScreen({openCampsites=false})}
     else if(openProfiles){AdminBrowseProfilesScreen({openProfiles=false})}
     else if(openActivityLog){AdminActivityLogsScreen({openActivityLog=false})}
-    else if(openSettings){AdminSettingsScreen({openSettings=false})}
     else if(openImages){ AdminBrowseImagesScreen({ openImages = false }) }
     else if(openRatingsAndReviews){AdminRatingsAndReviewsScreen{openRatingsAndReviews = false}}
+    else if(switchToEntrant){SwitchToEntrant()}
+    else if(switchToOwner){SwitchToOwner()}
 
     else {
         Column(
@@ -271,7 +278,6 @@ fun AdminDashboardScreen(onLogout: () -> Unit){
                     modifier = Modifier
                         .size(350.dp, 80.dp)
                         .background(color = Color(0xFFD9D9D9), shape = RoundedCornerShape(10.dp))
-                        //TODO: make cickable lead to ratings and reviews
                         .clickable { openRatingsAndReviews = true }
                 ) {
                     //List Icon
@@ -299,43 +305,64 @@ fun AdminDashboardScreen(onLogout: () -> Unit){
                     }
                 }//End Ratings and Reviews
 
-                //***** Settings Box *****
-                Spacer(modifier = Modifier.height(15.dp))
+                //***** Switch Roles Box *****
+                Spacer(modifier = Modifier.height(30.dp))
                 Box(
                     modifier = Modifier
-                        .size(350.dp, 80.dp)
+                        .size(350.dp, 35.dp)
                         .background(color = Color(0xFFD9D9D9), shape = RoundedCornerShape(10.dp))
-                        //TODO: make cickable lead to ratings and reviews
-                        .clickable { openSettings = true }
-                ) {
-                    //List Icon
-                    Image(
-                        Icons.Default.Settings,
-                        "Settings Icon",
-                        modifier = Modifier
-                            .padding(horizontal = 5.dp, vertical = 20.dp)
-                            .size(50.dp)
+                        .clickable {
+                            seeRoles = if(seeRoles) false
+                            else true
+                        },
+                    contentAlignment = Alignment.Center
+                ){
+                    Text(
+                        text = "Switch Roles",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 25.sp,
+                        color = Color(0xFF244D3D)
                     )
-                    //Texts
-                    Column {
-                        Text(
-                            text = "Settings",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 20.sp,
-                            modifier = Modifier
-                                .padding(start = 60.dp, top = 17.dp)
-                        )
-                        Text(
-                            text = "Edit Account Settings and Role View",
-                            fontSize = 15.sp,
-                            modifier = Modifier.padding(start = 60.dp, top = 5.dp)
-                        )
-                    }
-                }//End Settings
+                }//end switch roles Box
+
+                if(seeRoles){
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row() {
+
+                        //switch role to entrant button
+                        Button(
+                            onClick = {switchToEntrant = true},
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF244D3D),
+                                contentColor = Color.White
+                            )
+                        ) {
+                            Text(
+                                text = "Entrant"
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(5.dp))
+
+                        //switch role to owner button
+                        Button(
+                            onClick = {switchToOwner = true},
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF244D3D),
+                                contentColor = Color.White
+                            )
+                        ) {
+                            Text(
+                                text = "Owner"
+                            )
+                        }
+                    }//end row
+
+                }//end if seeRoles
 
             }//End Boxes
 
-        }
-    }
+        }//end column
+
+    }//end else
 
 }
