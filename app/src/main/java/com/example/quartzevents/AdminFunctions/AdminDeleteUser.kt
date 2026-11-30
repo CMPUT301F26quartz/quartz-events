@@ -1,3 +1,8 @@
+/**
+ * Supports with deleting a user, verifying the delete and confirming a delete has been made
+ *
+ */
+
 package com.example.quartzevents.AdminFunctions
 
 import androidx.compose.foundation.Image
@@ -32,6 +37,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.filled.Done
 import androidx.compose.material3.Surface
 
+
+/**
+ * asking user to confirm if they want to delete the user
+ *
+ *  * @param User to be deleted, confirm and cancel will lead to actions after the buttons are pressed
+ *  * @return confirm or cancel buttons being pressed
+ */
 @Composable
 fun VarifyRemoveThisUser(user: User?, confirm: () -> Unit, cancel: () -> Unit){
     if(user==null){
@@ -133,6 +145,13 @@ fun VarifyRemoveThisUser(user: User?, confirm: () -> Unit, cancel: () -> Unit){
 
 }
 
+
+/**
+ * confirms a user has been deleted
+ *
+ *  * @param onOkay will lead to actions outside of the function
+ *  * @return onOkay once the okay button is pressed
+ */
 @Composable
 fun DeleteUserConfirmed(onOkay: () -> Unit){
     Box(
@@ -195,6 +214,12 @@ fun DeleteUserConfirmed(onOkay: () -> Unit){
 
 }
 
+/**
+ * cancels all reservations of an entrant
+ *
+ *  * @param uid is the user to cancel all reservations for
+ *  * @return none
+ */
 fun deleteUserReservations(uid:String?){
     if(uid==null){
         println("error: user id is null, cannot remove reservations")

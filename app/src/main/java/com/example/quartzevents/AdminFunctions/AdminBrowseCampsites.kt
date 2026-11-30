@@ -3,7 +3,7 @@
  *
  * Supported screens:
  *  - campsite details
- *  - confirm remove campsite option (future implementation)
+ *  - confirm remove campsite option
  *
  *  * @param back to support ability to return to the admin dashboard
  *  * @return None
