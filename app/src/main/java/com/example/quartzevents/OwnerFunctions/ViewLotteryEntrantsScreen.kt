@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -96,7 +97,7 @@ fun ViewLotteryEntrantsScreen(
                             .padding(vertical = 45.dp)
                     ) {
                         IconButton( // back button
-                            modifier = Modifier.padding(start = 15.dp),
+                            modifier = Modifier.padding(start = 15.dp).testTag("BackButton"),
                             onClick = onBack
                         ) {
                             Icon(
@@ -133,7 +134,7 @@ fun ViewLotteryEntrantsScreen(
 
 
                             LazyColumn( // List of available Lottery displays
-                                modifier = Modifier.fillMaxSize().weight(1f).padding(end = 25.dp)
+                                modifier = Modifier.fillMaxSize().weight(1f).padding(end = 25.dp).testTag("LotViewEntrantsLazyColumn")
                             ) {
                                 itemsIndexed(lotEntrants) { index, entrant ->
                                     EntrantListing(entrant)

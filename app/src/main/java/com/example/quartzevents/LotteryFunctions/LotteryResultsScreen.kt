@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -146,7 +147,7 @@ fun LotteryResultsDisplay(
                                 .padding(vertical = 45.dp)
                         ) {
                             IconButton(
-                                modifier = Modifier.padding(start = 15.dp),
+                                modifier = Modifier.padding(start = 15.dp).testTag("BackButton"),
                                 onClick = onBack
                             ) {
                                 Icon(
@@ -206,7 +207,8 @@ fun LotteryResultsDisplay(
                                         border = BorderStroke(
                                             2.dp,
                                             QuartzGreen
-                                        )
+                                        ),
+                                        modifier = Modifier.testTag("GoToReservationButton")
                                     ) {
                                         Text(
                                             "Go to Reservations",
@@ -230,7 +232,8 @@ fun LotteryResultsDisplay(
                                         },
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = QuartzGreen
-                                        )
+                                        ),
+                                        modifier = Modifier.testTag("DeclineReservationButton")
                                     ) {
                                         Text(
                                             "Decline Reservation",
@@ -266,7 +269,8 @@ fun LotteryResultsDisplay(
                                     "This Lottery is Closed.",
                                     fontSize = 25.sp,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = Color.Black
+                                    color = Color.Black,
+                                    modifier = Modifier.testTag("NonEnteredLotText")
                                 )
                             }
                         }

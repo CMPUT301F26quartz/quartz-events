@@ -1,3 +1,8 @@
+/**
+ * This screen shows the campsites, registration dates and booking dates of the selected lottery, with
+ * a button to join the lottery.
+ */
+
 package com.example.quartzevents.LotteryFunctions
 
 import androidx.activity.compose.BackHandler
@@ -30,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -104,7 +110,7 @@ fun LotteryDetailScreen (
                             .padding(vertical = 45.dp)
                     ) {
                         IconButton(
-                            modifier = Modifier.padding(start = 15.dp),
+                            modifier = Modifier.padding(start = 15.dp).testTag("BackButton"),
                             onClick = onBack
                         ) {
                             Icon(
@@ -158,7 +164,7 @@ fun LotteryDetailScreen (
                             val campRepo = remember { CampsiteRepoMain() }
                             val campsites = campRepo.getAllCamsites()
                             LazyColumn(
-                                modifier = Modifier.fillMaxSize().padding(top = 5.dp).weight(1f)
+                                modifier = Modifier.fillMaxSize().padding(top = 5.dp).weight(1f).testTag("LotDetailLazyColumn")
                             ) {
                                 itemsIndexed(lottery.campsites) { index, campsiteId ->
                                     var campsite = Campsite()
@@ -252,7 +258,8 @@ fun LotteryDetailScreen (
                                     },
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = QuartzGreen
-                                    )
+                                    ),
+                                    modifier = Modifier.testTag("JoinWaitListButton")
                                 ) {
                                     Text(
                                         "Join Waiting List",

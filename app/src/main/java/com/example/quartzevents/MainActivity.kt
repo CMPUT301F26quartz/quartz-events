@@ -458,14 +458,18 @@ private fun SearchCampsitesButton(
         Text(text = "Search Campsites")
     }
 }
-/**
- * Checks the database to see if any of the lotteries have reached draw date,
- * then calls the selectWinner function from the lottery class to
- * start the lottery winner process if today is equal to or after the end of
- * registration.
- */
+
 @Composable
 private fun CheckLotteries() {
+    /**
+     * Checks the database to see if any of the lotteries have reached draw date,
+     * then calls the selectWinner function from the lottery class to
+     * start the lottery winner process if today is equal to or after the end of
+     * registration.
+     *
+     *      @param none
+     *      @return none
+     */
     val lotRepo = remember { LotteryRepository() }
     when {
         lotRepo.isLoading -> {
@@ -496,16 +500,7 @@ private fun CheckLotteries() {
                         )
                     ) {
                         if (item.creatorId != null) {
-                            lotRepo.selectWinner(item.creatorId, item)
-                            val lottery = lotRepo.getLottery(item.id!!)
-                            users.forEach { user ->
-                                if (lottery?.winners?.contains(user.uid) == true) {
-                                    val winNotif = lottery.getWinNotif(user.uid, item.creatorId)
-                                } else if (lottery?.entrants?.contains(user.uid) == true) {
-                                    val loseNotif = lottery.getLoseNotif(user.uid, item.creatorId)
-                                }
-                            }
-
+                            lotRepo.selectWinner( item)
                         } else {
                             throw Error("Could Not Parse Owner Id")
                         }

@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -79,7 +80,7 @@ fun OwnerLotteryHomeScreen(
                 .padding(vertical = 45.dp)
         ){
             IconButton( // back button
-                modifier = Modifier.padding(start = 15.dp),
+                modifier = Modifier.padding(start = 15.dp).testTag("BackButton"),
                 onClick = onBack
             ){
                 Icon(
@@ -116,7 +117,7 @@ fun OwnerLotteryHomeScreen(
 
 
                 LazyColumn( // List of available Lottery displays
-                    modifier = Modifier.fillMaxSize().weight(1f)
+                    modifier = Modifier.fillMaxSize().weight(1f).testTag("LotDisplayLazyColumn")
                 ) {
                     itemsIndexed(lotteries) { index, lottery ->
                         LotteryListing( // call composable function that builds each lottery display
@@ -126,6 +127,7 @@ fun OwnerLotteryHomeScreen(
                                 Lottery()
                             },
                             selectedLot = selectedLot,
+                            modifier = Modifier
                         )
                         if (index < campInfo.lastIndex) {
                             HorizontalDivider()
@@ -155,7 +157,8 @@ fun OwnerLotteryHomeScreen(
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color.DarkGray
                             ),
-                            shape = RoundedCornerShape(20.dp)
+                            shape = RoundedCornerShape(20.dp),
+                            modifier = Modifier.testTag("LotEditButton")
                         ) {
                             Text(
                                 "Edit",
@@ -172,7 +175,8 @@ fun OwnerLotteryHomeScreen(
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = QuartzGreen
                                 ),
-                                shape = RoundedCornerShape(20.dp)
+                                shape = RoundedCornerShape(20.dp),
+                                modifier = Modifier.testTag("LotViewEntrantsButton")
                             ) {
                                 Text(
                                     "View Entrants",
@@ -189,7 +193,8 @@ fun OwnerLotteryHomeScreen(
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Color(0xFFC46A81)
                             ),
-                            shape = RoundedCornerShape(20.dp)
+                            shape = RoundedCornerShape(20.dp),
+                            modifier = Modifier.testTag("LotRemoveButton")
                         ) {
                             Text(
                                 "Remove",
@@ -205,7 +210,8 @@ fun OwnerLotteryHomeScreen(
                         colors = ButtonDefaults.buttonColors(
                             containerColor = QuartzGreen
                         ),
-                        shape = RoundedCornerShape(20.dp)
+                        shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier.testTag("StartLotCreationButton")
                     ) {
                         Text(
                             "Create new Lottery",
@@ -226,6 +232,7 @@ fun LotteryListing (
     onAddSite: (Lottery) -> Unit,
     onRemoveSite: (Lottery) -> Unit,
     selectedLot: Lottery,
+    modifier: Modifier = Modifier
 ) {
     val campRepo = remember { CampsiteRepoMain() }
     val dates = mutableListOf(lottery.registrationStart, lottery.registrationEnd)

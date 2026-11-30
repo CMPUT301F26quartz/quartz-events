@@ -4,6 +4,7 @@ package com.example.quartzevents
 
 import com.example.quartzevents.Classes.Date
 import com.example.quartzevents.Classes.Entrant
+import com.example.quartzevents.Classes.Lottery
 import com.example.quartzevents.EntrantFunctions.CampsiteFilters
 import com.example.quartzevents.EntrantFunctions.CampsiteInfo
 import com.example.quartzevents.EntrantFunctions.filterCampsites
@@ -19,12 +20,15 @@ class EntrantTest {
     private lateinit var cedar: CampsiteInfo
     private lateinit var campsites: List<CampsiteInfo>
 
+    private lateinit var lottery: Lottery
+
     @Before
     fun setUp() {
         entrant = Entrant("alex@example.com", "Alex Chen", "camping123")
         pine = CampsiteInfo("pine", "Pine Ridge Campground", "Hinton, Alberta", maxOccupancy = 8)
         cedar = CampsiteInfo("cedar", "Cedar Creek Campsite", "Edmonton, Alberta", maxOccupancy = 3)
         campsites = listOf(pine, cedar)
+        lottery = Lottery(mutableListOf(pine.id),"TestLot","2026-11-01","2026-12-25","2027-06-01","2027-07-31",30,"Test","camping123",mutableListOf<String>(entrant.uid),1,mutableListOf<String>(entrant.uid),false)
     }
 
     @Test
@@ -189,5 +193,61 @@ class EntrantTest {
         assertTrue(registrationIsOpen("2027-07-01", "2027-07-03", "2027-07-01"))
         assertTrue(registrationIsOpen("2027-07-01", "2027-07-03", "2027-07-03"))
         assertFalse(registrationIsOpen("2027-07-01", "2027-07-03", "2027-07-04"))
+    }
+
+    @Test
+    fun lotteryDoesNotContainCedar() {
+        assertTrue(cedar.id !in lottery.campsites)
+    }
+
+    @Test
+    fun addSiteToLottery() {
+        lottery.campsites.add(cedar.id)
+        assertTrue(cedar.id in lottery.campsites)
+    }
+
+    @Test
+    fun lotteryRegistrationAndBookingIsValid() {
+        val rStart = Date(lottery.registrationStart)
+        val rEnd = Date(lottery.registrationEnd)
+        val bStart = Date(lottery.bookingStart)
+        val bEnd = Date(lottery.bookingEnd)
+
+        assertTrue(rStart.isValidDate())
+        assertTrue(rEnd.isValidDate())
+        assertTrue(bStart.isValidDate())
+        assertTrue(bEnd.isValidDate())
+    }
+
+    @Test
+    fun lotteryRegistrationAndBookingStartsAreBeforeEnd() {
+        val rStart = Date(lottery.registrationStart)
+        val rEnd = Date(lottery.registrationEnd)
+        val bStart = Date(lottery.bookingStart)
+        val bEnd = Date(lottery.bookingEnd)
+
+        assertTrue(rStart.isBefore(rEnd))
+        assertTrue(bStart.isBefore(bEnd))
+    }
+
+    @Test
+    fun entrantIsInLottery() {
+        assertTrue(entrant.uid in lottery.entrants)
+    }
+
+    @Test
+    fun getWinNotif() {
+        val winner = lottery.winners[0]
+        val creator = lottery.creatorId
+
+        assertEquals("Congrats! You won the ${lottery.name} lottery!",lottery.getWinNotif(winner,creator!!).message)
+    }
+
+    @Test
+    fun getLoseNotif() {
+        val loser = lottery.entrants[0]
+        val creator = lottery.creatorId
+
+        assertEquals("Unfortunately, you did not win the ${lottery.name} lottery. Better Luck next time.",lottery.getLoseNotif(loser,creator!!).message)
     }
 }
