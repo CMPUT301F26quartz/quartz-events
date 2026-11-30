@@ -173,7 +173,7 @@ class EntrantUiTest {
     }
 
     @Test
-    fun details_show_campsite_information_and_test_lottery_click() {
+    fun details_show_campsite_information() {
         val campsite = CampsiteInfo("pine", "Pine Ridge Campground", "Hinton, Alberta", 8,
             description = "Drinking water and picnic tables.", rules = "Quiet hours begin at 10 pm.")
         composeTestRule.setContent {
