@@ -347,6 +347,9 @@ class EntrantTest {
         val creator = lottery.creatorId
 
         assertEquals("Unfortunately, you did not win the ${lottery.name} lottery. Better Luck next time.",lottery.getLoseNotif(loser,creator!!).message)
+    }
+
+    @Test
     fun calculateAverageRating_validRatings_returnsAverage() {
         val repository = ReviewRepository()
         val ratings = listOf(
