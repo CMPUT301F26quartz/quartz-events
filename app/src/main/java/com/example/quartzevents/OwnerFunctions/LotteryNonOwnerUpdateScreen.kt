@@ -55,6 +55,10 @@ import com.example.quartzevents.Repositories.CampsiteRepoMain
 import com.example.quartzevents.Repositories.LotteryRepository
 import com.example.quartzevents.model.UserProfile
 
+private val QuartzGreen = Color(0xFF254D3C)
+private val QuartzWhite = Color(0xFFFFFFFF)
+private val QuartzCream = Color(0xFFF7F5ED)
+
 @Composable
 fun LotteryNonOwnerUpdateScreen(
     profile: UserProfile,
@@ -76,14 +80,14 @@ fun LotteryNonOwnerUpdateScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.secondary)
+            .background(QuartzCream)
     ) {
         Row(
             horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.Bottom,
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.primary)
+                .background(QuartzGreen)
                 .padding(vertical = 45.dp)
         ) {
             IconButton( // back button
@@ -93,7 +97,7 @@ fun LotteryNonOwnerUpdateScreen(
                 Icon(
                     painter = painterResource(R.drawable.arrow_back),
                     contentDescription = "Back Button",
-                    tint = MaterialTheme.colorScheme.secondary
+                    tint = QuartzCream
                 )
             }
 
@@ -104,7 +108,7 @@ fun LotteryNonOwnerUpdateScreen(
                 "Lottery Details",
                 fontSize = 30.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.secondary
+                color = QuartzCream
             )
         }
         Box(
@@ -121,7 +125,7 @@ fun LotteryNonOwnerUpdateScreen(
                     "Name: "+lottery?.name,
                     fontSize = 25.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = QuartzGreen
                 )
 
                 var campsiteString = ""
@@ -147,14 +151,16 @@ fun LotteryNonOwnerUpdateScreen(
                         .padding( start = 10.dp,top = 10.dp),
                 ) {
                     Text(
-                        "Registration Start: "+lottery?.registrationStart,
+                        "Reg Start: "+lottery?.registrationStart,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.Black
                     )
 
+                    Spacer(modifier = Modifier.padding(20.dp))
+
                     Text(
-                        "Registration end: "+lottery?.registrationEnd,
+                        "Reg end: "+lottery?.registrationEnd,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.Black
@@ -167,14 +173,16 @@ fun LotteryNonOwnerUpdateScreen(
                         .padding( start = 10.dp,top = 10.dp),
                 ) {
                     Text(
-                        "Booking Start: "+lottery?.bookingStart,
+                        "Book Start: "+lottery?.bookingStart,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.Black
                     )
 
+                    Spacer(modifier = Modifier.padding(20.dp))
+
                     Text(
-                        "Booking end: "+lottery?.bookingEnd,
+                        "Book end: "+lottery?.bookingEnd,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.Black
@@ -193,6 +201,8 @@ fun LotteryNonOwnerUpdateScreen(
                         color = Color.Black
                     )
 
+                    Spacer(modifier = Modifier.padding(20.dp))
+
                     Text(
                         "Number of Winners: "+lottery?.winNum.toString(),
                         fontSize = 15.sp,
@@ -207,13 +217,13 @@ fun LotteryNonOwnerUpdateScreen(
                     "Your Campsites:",
                     fontSize = 27.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = QuartzGreen
                 )
 
                 Text(
                     "You may add any of your campsites to the lottery if you choose.",
                     fontSize = 13.sp,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = QuartzGreen,
                     modifier = Modifier.padding(top = 8.dp)
                 )
 
@@ -237,30 +247,35 @@ fun LotteryNonOwnerUpdateScreen(
 
                 Spacer(modifier = Modifier.padding(top = 20.dp))
 
-                Button(
-                    onClick = {
-                        val fields = mutableMapOf<String,Any>()
-                        fields["campsites"] = selectedSites
-                            .split(" ")
-                            .filter { it.isNotBlank() }
-                            .distinct()
-                        lotRepo.updateLottery(fields,lotteryId)
-                        onUpdate()
-                    },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary
-                    ),
-                    shape = RoundedCornerShape(20.dp)
+                Row (
+                    modifier = Modifier.fillMaxSize().padding(bottom = 50.dp),
+                    horizontalArrangement = Arrangement.Center
                 ) {
-                    Text(
-                        "Add Selected Campsites to Lottery",
-                        color = MaterialTheme.colorScheme.secondary
-                    )
+                    Button(
+                        onClick = {
+                            val fields = mutableMapOf<String, Any>()
+                            fields["campsites"] = selectedSites
+                                .split(" ")
+                                .filter { it.isNotBlank() }
+                                .distinct()
+                            lotRepo.updateLottery(fields, lotteryId)
+                            onUpdate()
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = QuartzGreen
+                        ),
+                        shape = RoundedCornerShape(20.dp)
+                    ) {
+                        Text(
+                            "Add Selected Campsites to Lottery",
+                            color = QuartzCream
+                        )
+                    }
                 }
-                BackHandler(onBack = onBack)
             }
         }
     }
+    BackHandler(onBack = onBack)
 }
 
 

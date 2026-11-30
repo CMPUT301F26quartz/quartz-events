@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import com.example.quartzevents.Classes.Entrant
 import com.example.quartzevents.Classes.Lottery
 import com.google.firebase.Firebase
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.firestore
 import kotlin.random.Random
@@ -174,5 +175,17 @@ class LotteryRepository {
         fields["drawnAt"] = com.google.firebase.firestore.FieldValue.serverTimestamp()
         fields["resultRecipients"] = lottery.entrants.toList()
         updateLottery(fields, lottery.id!!)
+    }
+
+    fun removeWinner(lotteryId: String, userId: String, onSuccess: () -> Unit) {
+        lotteryRef.document(lotteryId).update(mapOf("entrants" to FieldValue.arrayRemove(userId),"winners" to FieldValue.arrayRemove(userId)))
+            .addOnSuccessListener {
+                Log.d("LotteryUpdate","Entrant Removed Successfully from Lottery")
+                onSuccess()
+            }
+            .addOnFailureListener { error ->
+                Log.e("LotteryUpdate","Failed to to remove Entrant from Lottery",error)
+                throw error
+            }
     }
 }

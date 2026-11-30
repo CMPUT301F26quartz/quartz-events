@@ -16,6 +16,8 @@ class ReservationRepository {
     private val lotteries = db.collection("Lotteries")
     private val bookingLocks = db.collection("CampsiteBookingLocks")
 
+    private val reservationClaims = db.collection("ReservationClaims")
+
     // Get lotteries won by the logged-in entrant.
     fun getWonLotteries(
         onResult: (List<Pair<String, Lottery>>?, String?) -> Unit
@@ -128,12 +130,15 @@ class ReservationRepository {
         val reservationRef = reservations.document()
 
 
+
+
         db.runTransaction { transaction ->
 
             // All reads happen before writes.
             val lotterySnapshot = transaction.get(lotteryRef)
             val lockSnapshot = transaction.get(lockRef)
             val campsiteSnapshot = transaction.get(campsiteRef)
+
 
             val lottery = lotterySnapshot.toObject(Lottery::class.java)
                 ?: throw IllegalStateException("Lottery not found.")

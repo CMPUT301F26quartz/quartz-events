@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -39,6 +41,10 @@ import com.example.quartzevents.R
 import com.example.quartzevents.Repositories.CampsiteRepoMain
 import com.example.quartzevents.Repositories.LotteryRepository
 import com.example.quartzevents.Repositories.UserRepoMain
+
+private val QuartzGreen = Color(0xFF254D3C)
+private val QuartzWhite = Color(0xFFFFFFFF)
+private val QuartzCream = Color(0xFFF7F5ED)
 
 @Composable
 fun LotteryDetailScreen (
@@ -88,13 +94,13 @@ fun LotteryDetailScreen (
             } else {
                 Column(
                     modifier = Modifier.fillMaxSize()
-                        .background(MaterialTheme.colorScheme.secondary)
+                        .background(QuartzCream)
                 ) {
                     Row(
                         horizontalArrangement = Arrangement.Start,
                         verticalAlignment = Alignment.Bottom,
                         modifier = Modifier.fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.primary)
+                            .background(QuartzGreen)
                             .padding(vertical = 45.dp)
                     ) {
                         IconButton(
@@ -104,7 +110,7 @@ fun LotteryDetailScreen (
                             Icon(
                                 painter = painterResource(R.drawable.arrow_back),
                                 contentDescription = "Back Button",
-                                tint = MaterialTheme.colorScheme.secondary
+                                tint = QuartzCream
                             )
                         }
 
@@ -115,20 +121,21 @@ fun LotteryDetailScreen (
                             "Lottery Details",
                             fontSize = 30.sp,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.secondary
+                            color = QuartzCream
                         )
                     }
                     Box(
                         modifier = Modifier.fillMaxSize()
                     ) {
                         Column(
-                            modifier = Modifier.fillMaxHeight().padding(top = 25.dp, start = 25.dp),
+                            modifier = Modifier.fillMaxHeight()
+                                .padding(top = 25.dp, start = 25.dp),
                         ) {
                             Text(
                                 lottery.name,
                                 fontSize = 25.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
+                                color = QuartzGreen
                             )
                             var status: String = ""
                             if (lottery.entrants.size == lottery.capacity) {
@@ -140,13 +147,13 @@ fun LotteryDetailScreen (
                             Text(
                                 "Status: " + status,
                                 fontSize = 20.sp,
-                                color = MaterialTheme.colorScheme.primary
+                                color = QuartzGreen
                             )
                             Spacer(modifier = Modifier.padding(top = 20.dp))
                             Text(
                                 "Included Campsites (" + lottery.campsites.size + ")",
                                 fontSize = 23.sp,
-                                color = MaterialTheme.colorScheme.primary
+                                color = QuartzGreen
                             )
                             val campRepo = remember { CampsiteRepoMain() }
                             val campsites = campRepo.getAllCamsites()
@@ -171,13 +178,16 @@ fun LotteryDetailScreen (
                             Text(
                                 "Registration Period",
                                 fontSize = 20.sp,
-                                color = MaterialTheme.colorScheme.primary
+                                color = QuartzGreen
                             )
                             Box(
                                 modifier = Modifier
                                     .size(350.dp, 50.dp)
-                                    .padding(top = 5.dp)
-                                    .background(Color.LightGray, shape = RoundedCornerShape(20.dp))
+                                    .padding(start = 5.dp, top = 5.dp)
+                                    .background(
+                                        Color.LightGray,
+                                        shape = RoundedCornerShape(5.dp)
+                                    )
                             ) {
                                 var regDates = ""
                                 regDates += "Registration: " + months[
@@ -193,20 +203,24 @@ fun LotteryDetailScreen (
                                 Text(
                                     regDates,
                                     fontSize = 20.sp,
-                                    color = Color.Gray
+                                    color = Color.Gray,
+                                    modifier = Modifier.padding(start = 5.dp, top = 5.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.padding(top = 15.dp))
                             Text(
                                 "Booking Period",
                                 fontSize = 20.sp,
-                                color = MaterialTheme.colorScheme.primary
+                                color = QuartzGreen
                             )
                             Box(
                                 modifier = Modifier
                                     .size(350.dp, 50.dp)
-                                    .padding(top = 5.dp)
-                                    .background(Color.LightGray, shape = RoundedCornerShape(20.dp))
+                                    .padding(start = 5.dp, top = 5.dp)
+                                    .background(
+                                        Color.LightGray,
+                                        shape = RoundedCornerShape(5.dp)
+                                    )
                             ) {
                                 var bookDates = ""
                                 bookDates += "Registration: " + months[
@@ -221,7 +235,8 @@ fun LotteryDetailScreen (
                                 Text(
                                     bookDates,
                                     fontSize = 20.sp,
-                                    color = Color.Gray
+                                    color = Color.Gray,
+                                    modifier = Modifier.padding(start = 5.dp, top = 5.dp)
                                 )
                             }
                             Row(
@@ -231,18 +246,18 @@ fun LotteryDetailScreen (
                                 Button(
                                     onClick = {
                                         if (entrant != null) {
-                                            lotRepo.addEntrant(lottery,entrant)
+                                            lotRepo.addEntrant(lottery, entrant)
                                             onAddClick()
                                         }
                                     },
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.primary
+                                        containerColor = QuartzGreen
                                     )
                                 ) {
                                     Text(
                                         "Join Waiting List",
                                         fontSize = 20.sp,
-                                        color = MaterialTheme.colorScheme.secondary,
+                                        color = QuartzCream,
                                         fontWeight = FontWeight.SemiBold,
                                     )
                                 }
@@ -253,6 +268,7 @@ fun LotteryDetailScreen (
             }
         }
     }
+
     BackHandler(onBack = onBack)
 }
 
@@ -263,10 +279,10 @@ fun CampDisplay(
     Box (
         modifier = Modifier
             .size(350.dp,65.dp)
-            .background(color = Color.LightGray, shape = RoundedCornerShape(20.dp))
+            .background(color = Color.LightGray, shape = RoundedCornerShape(8.dp))
     ) {
         Row (
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().padding(start = 5.dp, top = 5.dp)
         ) {
             Column(
                 modifier = Modifier.fillMaxHeight()
@@ -292,3 +308,4 @@ fun CampDisplay(
         }
     }
 }
+

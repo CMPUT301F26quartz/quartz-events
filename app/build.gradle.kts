@@ -66,5 +66,6 @@ dependencies {
     implementation("com.squareup.retrofit2:retrofit:2.9.0")
     implementation("com.squareup.retrofit2:converter-gson:2.9.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
+    implementation("nl.dionsegijn:konfetti-compose:2.0.5")
 
 }

@@ -46,19 +46,10 @@ import com.example.quartzevents.R
 import com.example.quartzevents.Repositories.CampsiteRepoMain
 import com.example.quartzevents.model.UserProfile
 
-/**
- * This function is the main controlling function for this screen
- *
- * The function contains the buttons to go back to the previous screen, and onto the next,
- * as well as the lazy column containing the campsite listings to be selected for the lottery.
- * At least one campsite must be selected before the "create new lottery" button will be functional
- * and take the user to the next screen.
- *
- * @property loteries a mutable list of Lottery objects to be passed to other functions
- * @property campsites a mutable list of Campsite objects to be used in generating the
- * campsite listings in the lazy column
- * @property onAddLottery a lambda function to be passed to other functions
- */
+private val QuartzGreen = Color(0xFF254D3C)
+private val QuartzWhite = Color(0xFFFFFFFF)
+private val QuartzCream = Color(0xFFF7F5ED)
+
 @Composable
 fun LotteryCreationScreen1(
     profile: UserProfile,
@@ -72,14 +63,14 @@ fun LotteryCreationScreen1(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.secondary)
+            .background(QuartzCream)
     ) {
         Row(
             horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.Bottom,
             modifier = Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.primary)
+                .background(QuartzGreen)
                 .padding(vertical = 45.dp)
         ) {
             IconButton( // back button
@@ -89,7 +80,7 @@ fun LotteryCreationScreen1(
                 Icon(
                     painter = painterResource(R.drawable.arrow_back),
                     contentDescription = "Back Button",
-                    tint = MaterialTheme.colorScheme.secondary
+                    tint = QuartzCream
                 )
             }
 
@@ -100,7 +91,7 @@ fun LotteryCreationScreen1(
                 "Lottery List",
                 fontSize = 30.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.secondary
+                color = QuartzCream
             )
         }
         Box(
@@ -115,7 +106,7 @@ fun LotteryCreationScreen1(
                     "List Campsites Into Lottery",
                     fontSize = 25.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = QuartzGreen
                 )
 
                 Spacer(modifier = Modifier.padding(top = 20.dp))
@@ -149,13 +140,13 @@ fun LotteryCreationScreen1(
                             }
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary
+                            containerColor = QuartzGreen
                         ),
                         shape = RoundedCornerShape(20.dp)
                     ) {
                         Text(
                             "Create new Lottery",
-                            color = MaterialTheme.colorScheme.secondary
+                            color = QuartzCream
                         )
                     }
                 }

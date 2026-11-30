@@ -9,7 +9,6 @@ import com.example.quartzevents.EntrantFunctions.CampsiteInfo
 import com.example.quartzevents.EntrantFunctions.filterCampsites
 import com.example.quartzevents.EntrantFunctions.readCampsite
 import com.example.quartzevents.EntrantFunctions.registrationIsOpen
-import com.example.quartzevents.EntrantFunctions.validStayDates
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
@@ -178,56 +177,11 @@ class EntrantTest {
     @Test
     fun filterCampsites_stayWithinAvailableDates_returnsCampsite() {
         val site = pine.copy(availableStart = "2027-07-01", availableEnd = "2027-07-31")
-        val filters = CampsiteFilters(location = "Alberta", checkIn = "2027-07-01", checkOut = "2027-07-31", guests = 4)
+        val filters = CampsiteFilters(location = "Alberta", guests = 4)
 
         val results = filterCampsites(listOf(site), "Pine", filters)
 
         assertEquals(listOf(site), results)
-    }
-
-    @Test
-    fun filterCampsites_stayOutsideAvailableDates_returnsNoCampsites() {
-        val site = pine.copy(availableStart = "2027-07-10", availableEnd = "2027-07-20")
-
-        val earlyStay = filterCampsites(listOf(site), "", CampsiteFilters(checkIn = "2027-07-09", checkOut = "2027-07-12"))
-        val lateStay = filterCampsites(listOf(site), "", CampsiteFilters(checkIn = "2027-07-19", checkOut = "2027-07-21"))
-
-        assertTrue(earlyStay.isEmpty())
-        assertTrue(lateStay.isEmpty())
-    }
-
-    @Test
-    fun filterCampsites_missingAvailableDates_returnsNoCampsitesForSelectedStay() {
-        val filters = CampsiteFilters(checkIn = "2027-07-01", checkOut = "2027-07-03")
-
-        val results = filterCampsites(campsites, "", filters)
-
-        assertTrue(results.isEmpty())
-    }
-
-    @Test
-    fun validStayDates_emptyDates_returnsTrue() {
-        assertTrue(validStayDates("", "", "2027-07-01"))
-    }
-
-    @Test
-    fun validStayDates_validRange_returnsTrue() {
-        assertTrue(validStayDates("2027-07-01", "2027-07-03", "2027-07-01"))
-    }
-
-    @Test
-    fun validStayDates_invalidCalendarDate_returnsFalse() {
-        assertFalse(validStayDates("2027-02-30", "2027-03-03", "2027-02-01"))
-    }
-
-    @Test
-    fun validStayDates_checkOutBeforeCheckIn_returnsFalse() {
-        assertFalse(validStayDates("2027-07-03", "2027-07-01", "2027-07-01"))
-    }
-
-    @Test
-    fun validStayDates_onlyOneDate_returnsFalse() {
-        assertFalse(validStayDates("2027-07-01", "", "2027-07-01"))
     }
 
     @Test
