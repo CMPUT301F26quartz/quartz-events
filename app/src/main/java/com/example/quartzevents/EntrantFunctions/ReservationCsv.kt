@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** Formats one reservation as a CSV header and quoted data row with CRLF line endings. */
 internal fun Reservation.toReceiptCsv(): String {
     val header = "Reservation ID,Campsite ID,Check-in,Check-out,Guests,Status"
     val fields = listOf(id, campsiteId, startDate, endDate, guests.toString(), status)
@@ -21,6 +22,11 @@ internal fun Reservation.toReceiptCsv(): String {
     return "$header\r\n$row\r\n"
 }
 
+/**
+ * Opens Android's document picker and writes the selected reservation to the chosen file.
+ *
+ * @param onError Called if the selected file cannot be written. Cancelling the picker leaves it untouched.
+ */
 @Composable
 internal fun rememberReservationCsvDownload(onError: () -> Unit): (Reservation) -> Unit {
     val resolver = LocalContext.current.contentResolver

@@ -8,15 +8,25 @@ import java.time.LocalDate
 import com.google.firebase.firestore.Source
 
 /**
- * Handles user authentication through Firebase Authentication
- * and stores user profiles in Firestore.
- *
- * Outstanding issues: None currently known.
+ * Handles user accounts using Firebase Authentication.
+ * Also manages personal information, profile images and
+ * notification preferences stored in Firestore.
  */
 class AuthRepository {
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
 
+    /**
+     * Creates a new user account and saves their profile in Firestore.
+     *
+     * @param name Full name of the user.
+     * @param email Email used to register.
+     * @param password Password for the account.
+     * @param role Role selected by the user.
+     * @param username Username chosen by the user.
+     * @param phoneNumber Contact number of the user.
+     * @param onResult Returns the success status and any error message.
+     */
     //Register a new user with email and passwor
     fun register(
         name: String,
@@ -56,6 +66,13 @@ class AuthRepository {
             }
     }
 
+    /**
+     * Logs in an existing user using Firebase Authentication.
+     *
+     * @param email Email of the registered user.
+     * @param password Password of the user.
+     * @param onResult Returns the success status and any error message.
+     */
     //Log in an existing user
     fun login(
         email: String = "",
@@ -75,16 +92,24 @@ class AuthRepository {
 
     }
 
+    /** Returns the current user's ID, or null if nobody is logged in. */
     //Get the currently logged-in user's UID
     fun getCurrentUserId(): String? {
         return auth.currentUser?.uid
     }
 
+    /** Signs out the currently logged-in user. */
     //Logout
     fun logout() {
         auth.signOut()
     }
 
+    /**
+     * Saves the user's profile in Firestore using their unique ID.
+     *
+     * @param profile Profile information to be saved.
+     * @param onResult Returns the success status and any error message.
+     */
     //Save a user's profile in Firestore
     fun saveUserProfile(
         profile: UserProfile,
@@ -101,6 +126,14 @@ class AuthRepository {
             }
     }
 
+    /**
+     * Loads a user's profile from Firestore.
+     * Updates the signed-in entrant's saved email if it differs
+     * from their login email.
+     *
+     * @param uid ID of the user.
+     * @param onResult Returns the profile or an error message.
+     */
     fun getUserProfile(
         uid: String,
         onResult: (UserProfile?, String?) -> Unit
@@ -135,7 +168,11 @@ class AuthRepository {
     }
 
     /**
-     * Updates the entrant's personal information in Firestore.
+     * Updates the entrant's name and phone number in Firestore.
+     *
+     * @param name Updated name of the entrant.
+     * @param phoneNumber Updated phone number.
+     * @param onResult Returns the success status and any error message.
      */
     fun updatePersonalInfo(
         name: String,
@@ -168,7 +205,11 @@ class AuthRepository {
     }
 
     /**
-     * Saves or removes the entrant's profile image,
+     * Updates the entrant's profile image in Firestore.
+     * An empty URL removes the image from their profile.
+     *
+     * @param imageUrl URL of the profile image.
+     * @param onResult Returns the success status and any error message.
      */
     fun updateProfileImage(
         imageUrl: String,
@@ -192,7 +233,12 @@ class AuthRepository {
     }
 
     /**
-     * Sends a verification link to the new email address.
+     * Changes the user's login email after checking their password.
+     * Also updates the email stored in Firestore.
+     *
+     * @param newEmail New email address.
+     * @param password Current account password.
+     * @param onResult Returns the success status and any error message.
      */
     fun changeEmail(
         newEmail: String,
@@ -227,7 +273,9 @@ class AuthRepository {
     }
 
     /**
-     * Synchronizes the verified login email with Firestore.
+     * Updates the email in Firestore to match the user's login email.
+     *
+     * @param onResult Returns the success status and any error message.
      */
     fun syncEmail(
         onResult: (Boolean, String?) -> Unit
@@ -269,7 +317,11 @@ class AuthRepository {
     }
 
     /**
-     * Deletes the entrant's account if they have no active reservations.
+     * Deletes the entrant's profile and login account after
+     * checking their password and active reservations.
+     *
+     * @param password Current account password.
+     * @param onResult Returns the success status and any error message.
      */
     fun deleteProfile(
         password: String,
@@ -309,7 +361,10 @@ class AuthRepository {
         }.addOnFailureListener { onResult(false, it.message) }
     }
     /**
-     * Saves the entrant's notification preference.
+     * Saves the entrant's notification preference in Firestore.
+     *
+     * @param enabled Whether notifications should be displayed.
+     * @param onResult Returns the success status and any error message.
      */
     fun updateNotifications(
         enabled: Boolean,

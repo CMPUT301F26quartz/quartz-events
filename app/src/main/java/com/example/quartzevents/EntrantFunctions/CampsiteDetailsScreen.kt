@@ -102,7 +102,10 @@ private fun DetailsHeader(onBack: () -> Unit) {
     }
 }
 
-/** Displays campsite information, a photo placeholder, and associated open lotteries. */
+/**
+ * Displays campsite information, photos, available lotteries,
+ * ratings and reviews.
+ */
 @Composable
 internal fun CampsiteDetailsContent(campsite: CampsiteInfo, onClick: (String) -> Unit) {
     Column(
