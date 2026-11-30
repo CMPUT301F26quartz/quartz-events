@@ -28,15 +28,15 @@ import kotlinx.coroutines.sync.withLock
 
 internal data class RecipientOption(val id: String, val site: String, val label: String)
 
-class MessageRepo private constructor(messagesRef: Query, inboxUid: String? = null, adminLogs: Boolean = false) {
+class MessageRepo private constructor(messagesRef: Query, inboxUid: String? = null, adminLogs: Boolean = false, private val notificationsEnabled: Boolean = true) {
     constructor() : this(Firebase.firestore.collection("messages"), adminLogs = true)
 
     companion object {
         /** Subscribe only to this user's sent or received messages. */
-        fun mailboxFor(uid: String, sent: Boolean): MessageRepo {
+        fun mailboxFor(uid: String, sent: Boolean, notificationsEnabled: Boolean = true): MessageRepo {
             val field = if (sent) "senderId" else "receiverId"
             return MessageRepo(Firebase.firestore.collection("messages")
-                .whereEqualTo(field, uid), inboxUid = if (sent) null else uid)
+                .whereEqualTo(field, uid), inboxUid = if (sent) null else uid, notificationsEnabled = notificationsEnabled)
         }
 
         /** Reads only the open compose tab, using the signed-in user's scoped queries. */
@@ -315,10 +315,12 @@ class MessageRepo private constructor(messagesRef: Query, inboxUid: String? = nu
     }
 
     fun getAllMessages():List<Message>{
+        if (!notificationsEnabled) return getAllDirectMessages()
         return _messages + results + confirmations
     }
 
     fun getAllNotifications():List<Notification>{
+        if (!notificationsEnabled) return emptyList()
         return _messages.filterIsInstance<Notification>() + results + confirmations
     }
 

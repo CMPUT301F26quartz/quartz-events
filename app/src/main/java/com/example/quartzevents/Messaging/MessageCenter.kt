@@ -61,7 +61,7 @@ fun MessageCenter(profile: UserProfile, onBack: () -> Unit, onAddCampsite: () ->
     var receipt by rememberSaveable(profile.uid) { mutableStateOf("") }
     var retry by remember { mutableIntStateOf(0) }
     var expanded by rememberSaveable(profile.uid) { mutableStateOf<String?>(null) }
-    val repo = remember(profile.uid, sent, retry) { MessageRepo.mailboxFor(profile.uid, sent) }
+    val repo = remember(profile.uid, sent, retry, profile.notificationsEnabled) { MessageRepo.mailboxFor(profile.uid, sent, profile.notificationsEnabled) }
     DisposableEffect(repo) { onDispose { repo.stopListening() } }
     val reply = replyId?.let { id -> repo.getAllMessages().find { it.documentId == id } }
     val closeComposer = { newMessage = false; replyId = null }
@@ -153,8 +153,8 @@ fun MessageCenter(profile: UserProfile, onBack: () -> Unit, onAddCampsite: () ->
 
 /** Keeps the mailbox reachable on an empty account and surfaces new draw results on the home page. */
 @Composable
-internal fun HomeMessages(uid: String, onOpen: () -> Unit) {
-    val repo = remember(uid) { MessageRepo.mailboxFor(uid, false) }
+internal fun HomeMessages(uid: String, notificationsEnabled: Boolean = true, onOpen: () -> Unit) {
+    val repo = remember(uid, notificationsEnabled) { MessageRepo.mailboxFor(uid, false, notificationsEnabled) }
     DisposableEffect(repo) { onDispose { repo.stopListening() } }
     val history = LocalContext.current.inboxHistory()
     val seen = remember(uid, history) { history.getStringSet(uid, emptySet()).orEmpty() }

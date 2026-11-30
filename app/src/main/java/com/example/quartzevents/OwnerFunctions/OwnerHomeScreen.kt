@@ -105,7 +105,7 @@ fun OwnerHomeScreen (
                 .fillMaxSize()
                 .padding(24.dp)
         ) {
-            HomeMessages(profile.uid, onMessages)
+            HomeMessages(profile.uid, onOpen = onMessages)
             Text(
                 fontSize = 22.sp,
                 text = "Your registered Campsites",

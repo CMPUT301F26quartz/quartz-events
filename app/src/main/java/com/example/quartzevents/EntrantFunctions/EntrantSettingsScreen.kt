@@ -31,9 +31,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
  *
  * @param onBack Returns to the home screen.
  * @param profile The signed-in entrant's profile.
+ * @param onDeleted Returns to log in after profile deletion.
  */
 @Composable
-fun EntrantSettingsScreen(profile: UserProfile, onBack: () -> Unit) {
+fun EntrantSettingsScreen(profile: UserProfile, onBack: () -> Unit, onDeleted: () -> Unit) {
     val repository = remember { AuthRepository() }
     var message by remember { mutableStateOf("") }
     var saving by remember { mutableStateOf(false) }
@@ -44,6 +45,9 @@ fun EntrantSettingsScreen(profile: UserProfile, onBack: () -> Unit) {
     var uploading by remember { mutableStateOf(false) }
     var showEmailDialog by remember { mutableStateOf(false) }
     var password by remember { mutableStateOf("") }
+    var showDeleteDailog by remember { mutableStateOf(false) }
+    var deletePassword by remember { mutableStateOf("") }
+    var notificationsEnabled by remember { mutableStateOf(profile.notificationsEnabled) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
@@ -123,6 +127,53 @@ fun EntrantSettingsScreen(profile: UserProfile, onBack: () -> Unit) {
                 TextButton(onClick = {
                     showEmailDialog = false
                     password = ""
+                }) {
+                    Text("Cancel")
+                }
+            }
+        )
+    }
+
+    if (showDeleteDailog) {
+        AlertDialog(
+            onDismissRequest = {
+                showDeleteDailog = false
+                deletePassword = ""
+            },
+            title = { Text("Delete Profile") },
+            text = {
+                Column {
+                    Text("Permanently delete your account?")
+
+                    OutlinedTextField(
+                        value = deletePassword,
+                        onValueChange = { deletePassword = it },
+                        label = { Text("Password") },
+                        visualTransformation = PasswordVisualTransformation()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = deletePassword.isNotBlank(),
+                    onClick = {
+                        saving = true
+                        showDeleteDailog = false
+                        repository.deleteProfile(deletePassword) { success, error ->
+                            saving = false
+                            deletePassword = ""
+                            if (success) onDeleted()
+                            else message = error ?: "Deletion failed"
+                        }
+                    }
+                ) {
+                    Text("Delete", color = Color.Red)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    showDeleteDailog = false
+                    deletePassword = ""
                 }) {
                     Text("Cancel")
                 }
@@ -272,6 +323,26 @@ fun EntrantSettingsScreen(profile: UserProfile, onBack: () -> Unit) {
 
             Spacer(Modifier.height(16.dp))
 
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Receive Notifications", Modifier.weight(1f))
+
+                Switch(
+                    checked = notificationsEnabled,
+                    enabled = !saving && !uploading,
+                    onCheckedChange = { enabled ->
+                        saving = true
+                        repository.updateNotifications(enabled) { success, error ->
+                            saving = false
+                            if (success) notificationsEnabled = enabled
+                            else message = error ?: "Update failed"
+                        }
+                    }
+                )
+            }
+
             Button(
                 onClick = { showPolicies = true },
                 enabled = !saving && !uploading,
@@ -282,7 +353,16 @@ fun EntrantSettingsScreen(profile: UserProfile, onBack: () -> Unit) {
             ) {
                 Text("App Policies & Guidelines")
             }
+            Spacer(Modifier.height(10.dp))
+
+            TextButton(
+                onClick = { showDeleteDailog = true},
+                enabled = !saving && !uploading
+            ) {
+                Text("Delete Profile", color = Color.Red)
+            }
 
         }
+
     }
 }
