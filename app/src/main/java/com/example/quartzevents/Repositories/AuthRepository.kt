@@ -3,6 +3,7 @@ package com.example.quartzevents.Repositories
 import com.example.quartzevents.model.UserProfile
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.auth.EmailAuthProvider
 
 /**
  * Handles user authentication through Firebase Authentication
@@ -105,10 +106,160 @@ class AuthRepository {
             .get()
             .addOnSuccessListener { document ->
                 val profile = document.toObject(UserProfile::class.java)
-                onResult(profile, null)
+                val loginEmail = auth.currentUser?.email
+
+                if (profile != null &&
+                    profile.role == "entrant" &&
+                    auth.currentUser?.uid == uid &&
+                    loginEmail != null &&
+                    profile.email != loginEmail
+                ) {
+                    syncEmail { success, error ->
+                        if (success) {
+                            getUserProfile(uid, onResult)
+                        } else {
+                            onResult(null, error)
+                        }
+                    }
+                } else {
+                    onResult(profile, null)
+                }
             }
             .addOnFailureListener { exception ->
                 onResult(null, exception.message)
+            }
+    }
+
+    /**
+     * Updates the entrant's personal information in Firestore.
+     */
+    fun updatePersonalInfo(
+        name: String,
+        phoneNumber: String,
+        onResult: (Boolean, String?) -> Unit
+    ) {
+        val uid = auth.currentUser?.uid
+
+        if (uid == null) {
+            onResult(false, "User not signed in")
+            return
+        }
+
+        if (name.isBlank()) {
+            onResult(false, "Name cannot be empty")
+            return
+        }
+
+        db.collection("users").document(uid)
+            .update(
+                "name", name.trim(),
+                "phoneNumber", phoneNumber.trim()
+            )
+            .addOnSuccessListener {
+                onResult(true, null)
+            }
+            .addOnFailureListener {
+                onResult(false, it.message)
+            }
+    }
+    /**
+     * Saves or removes the entrant's profile image,
+     */
+    fun updateProfileImage(
+        imageUrl: String,
+        onResult: (Boolean, String?) -> Unit
+    ) {
+        val uid = auth.currentUser?.uid
+
+        if (uid == null) {
+            onResult(false, "User not signed in")
+            return
+        }
+
+        db.collection("users").document(uid)
+            .update("imageUrl", imageUrl)
+            .addOnSuccessListener {
+                onResult(true, null)
+            }
+            .addOnFailureListener {
+                onResult(false, it.message)
+            }
+    }
+
+    /**
+     * Sends a verification link to the new email address.
+     */
+    fun changeEmail(
+        newEmail: String,
+        password: String,
+        onResult: (Boolean, String?) -> Unit
+    ) {
+        val user = auth.currentUser
+        val oldEmail = user?.email
+
+        if (user == null || oldEmail == null) {
+            onResult(false, "User not signed in")
+            return
+        }
+
+        val credential = EmailAuthProvider.getCredential(
+            oldEmail, password
+        )
+
+        user.reauthenticate(credential)
+            .addOnSuccessListener {
+                user.updateEmail(newEmail.trim())
+                    .addOnSuccessListener {
+                        syncEmail(onResult)
+                    }
+                    .addOnFailureListener {
+                        onResult(false, it.message)
+                    }
+            }
+            .addOnFailureListener {
+                onResult(false, it.message)
+            }
+    }
+
+    /**
+     * Synchronizes the verified login email with Firestore.
+     */
+    fun syncEmail(
+        onResult: (Boolean, String?) -> Unit
+    ) {
+        val user = auth.currentUser
+
+        if (user == null) {
+            onResult(false, "User not signed in")
+            return
+        }
+        user.reload()
+            .addOnSuccessListener {
+                val email = user.email
+
+                if(email == null) {
+                    onResult(false, "Email not found")
+                    return@addOnSuccessListener
+                }
+
+                user.getIdToken(true)
+                    .addOnSuccessListener {
+                        db.collection("users")
+                            .document(user.uid)
+                            .update("email", email)
+                            .addOnSuccessListener {
+                                onResult(true, null)
+                            }
+                            .addOnFailureListener {
+                                onResult(false, it.message)
+                            }
+                    }
+                    .addOnFailureListener {
+                        onResult(false, it.message)
+                    }
+            }
+            .addOnFailureListener {
+                onResult(false, it.message)
             }
     }
 }
