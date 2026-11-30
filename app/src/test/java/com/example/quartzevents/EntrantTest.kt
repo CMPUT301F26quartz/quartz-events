@@ -17,6 +17,8 @@ import com.example.quartzevents.Repositories.stayNightsAreFree
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
+import com.example.quartzevents.Classes.Rating
+import com.example.quartzevents.Repositories.ReviewRepository
 
 /** Local tests for campsite search, stay dates, notifications, and reservation receipts. */
 class EntrantTest {
@@ -285,5 +287,66 @@ class EntrantTest {
         assertTrue(registrationIsOpen("2027-07-01", "2027-07-03", "2027-07-01"))
         assertTrue(registrationIsOpen("2027-07-01", "2027-07-03", "2027-07-03"))
         assertFalse(registrationIsOpen("2027-07-01", "2027-07-03", "2027-07-04"))
+    }
+
+    @Test
+    fun calculateAverageRating_validRatings_returnsAverage() {
+        val repository = ReviewRepository()
+        val ratings = listOf(
+            Rating(rating = 5),
+            Rating(rating = 3),
+            Rating(rating = 4)
+        )
+        assertEquals(4.0, repository.calculateAverageRating(ratings)!!, 0.001)
+    }
+
+    @Test
+    fun calculateAverageRating_flaggedRating_isIgnored() {
+        val repository = ReviewRepository()
+        val ratings = listOf(
+            Rating(rating = 5),
+            Rating(rating = 1, flagged = true),
+            Rating(rating = 3)
+        )
+        assertEquals(4.0, repository.calculateAverageRating(ratings)!!, 0.001)
+    }
+
+    @Test
+    fun calculateAverageRating_invalidRatings_areIgnored() {
+        val repository = ReviewRepository()
+        val ratings = listOf(
+            Rating(rating = 0),
+            Rating(rating = 6),
+            Rating(rating = 4)
+        )
+        assertEquals(4.0, repository.calculateAverageRating(ratings)!!, 0.001)
+    }
+
+    @Test
+    fun calculateAverageRating_noValidRatings_returnsNull() {
+        val repository = ReviewRepository()
+
+        assertNull(repository.calculateAverageRating(emptyList()))
+
+        val ratings = listOf(
+            Rating(rating = 5, flagged = true),
+            Rating(rating = 0)
+        )
+        assertNull(repository.calculateAverageRating(ratings))
+    }
+
+    @Test
+    fun containsProhibitedWords_offensiveReview_returnsTrue() {
+        val repository = ReviewRepository()
+
+        assertTrue(repository.containsProhibitedWords("This campsite is shit"))
+        assertTrue(repository.containsProhibitedWords("This campsite is SHIT"))
+    }
+
+    @Test
+    fun containsProhibitedWords_normalReview_returnsFalse() {
+        val repository = ReviewRepository()
+
+        assertFalse(repository.containsProhibitedWords("Beautiful and clean campsite"))
     }
 }

@@ -18,6 +18,10 @@ import com.example.quartzevents.Classes.Reservation
 import com.example.quartzevents.Repositories.ReservationRepository
 import java.time.LocalDate
 
+/**
+ * Displays the entrant's active, past and cancelled reservations.
+ * Allows entrants to cancel eligible reservations.
+ */
 @Composable
 fun MyReservationsScreen(onBack: () -> Unit) {
     val repository = remember { ReservationRepository() }
@@ -36,6 +40,7 @@ fun MyReservationsScreen(onBack: () -> Unit) {
         mutableStateOf<Reservation?>(null)
     }
 
+    /** Loads and refreshes the entrant's reservations. */
     fun loadReservations() {
         loading = true
 

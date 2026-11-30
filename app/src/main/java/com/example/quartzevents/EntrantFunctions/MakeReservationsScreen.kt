@@ -18,6 +18,10 @@ import com.example.quartzevents.Classes.Lottery
 import com.example.quartzevents.Repositories.ReservationRepository
 import com.google.firebase.firestore.FirebaseFirestore
 
+/**
+ * Displays the reservation form for lottery winners.
+ * Allows campsite selection, booking details and reservation confirmation.
+ */
 @Composable
 fun MakeReservationScreen(
     onBack: () -> Unit,

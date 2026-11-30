@@ -6,4 +6,3 @@ kanis
 kuan4  
 maash  
 navya5  
-psena  
