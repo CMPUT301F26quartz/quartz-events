@@ -1,121 +1,83 @@
 package com.example.quartzevents
 
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
-import org.junit.Rule
-import org.junit.runner.RunWith
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.quartzevents.AdminFunctions.AdminDashboardScreen
+import com.example.quartzevents.AdminFunctions.VarifyRemoveCampsite
+import com.example.quartzevents.Classes.Campsite
+import com.example.quartzevents.ui.theme.QuartzEventsTheme
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
 
+/** Exercises dashboard actions independently of the Firebase sign-in flow. */
 @RunWith(AndroidJUnit4::class)
 class AdminTest {
     @get:Rule
-    val composeTestRule = createAndroidComposeRule<MainActivity>() // access MainActivity
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
-    @Test
-    fun log_in_as_admin(){
-        composeTestRule
-            .onNodeWithTag("emailField")
-            .performTextInput("quartztest01@example.com")
-
-        composeTestRule
-            .onNodeWithTag("passField")
-            .performTextInput("123456")
-
-        composeTestRule
-            .onNodeWithTag("signInButton")
-            .performClick()
-
-        composeTestRule
-            .onNodeWithText("Admin Dashboard")
-            .assertExists()
-
+    private fun openDashboard(onLogout: () -> Unit = {}) {
+        compose.setContent { QuartzEventsTheme { AdminDashboardScreen(onLogout) } }
     }
 
     @Test
-    fun admin_dashboard_to_manage_campsites(){
-        composeTestRule
-            .onNodeWithTag("emailField")
-            .performTextInput("quartztest01@example.com")
-
-        composeTestRule
-            .onNodeWithTag("passField")
-            .performTextInput("123456")
-
-        composeTestRule
-            .onNodeWithTag("signInButton")
-            .performClick()
-
-        composeTestRule
-            .onNodeWithText("Admin Dashboard")
-            .assertExists()
-
-        composeTestRule
-            .onNodeWithTag("Manage Campsites Box")
-            .performClick()
-
-        composeTestRule
-            .onNodeWithText("Manage Campsites")
-            .assertExists()
-
+    fun manageCampsites_opensListAndReturnsToDashboard() {
+        openDashboard()
+        compose.onNodeWithTag("Manage Campsites Box").performScrollTo().performClick()
+        compose.onNodeWithText("Registered Campsites").assertIsDisplayed()
+        compose.onNodeWithText("<").performClick()
+        compose.onNodeWithText("Admin Dashboard").assertIsDisplayed()
     }
 
     @Test
-    fun admin_dashboard_to_manage_profiles(){
-        composeTestRule
-            .onNodeWithTag("emailField")
-            .performTextInput("quartztest01@example.com")
-
-        composeTestRule
-            .onNodeWithTag("passField")
-            .performTextInput("123456")
-
-        composeTestRule
-            .onNodeWithTag("signInButton")
-            .performClick()
-
-        composeTestRule
-            .onNodeWithText("Admin Dashboard")
-            .assertExists()
-
-        composeTestRule
-            .onNodeWithTag("Manage Profiles Box")
-            .performClick()
-
-        composeTestRule
-            .onNodeWithText("Manage Profiles")
-            .assertExists()
-
+    fun manageProfiles_opensRegisteredProfiles() {
+        openDashboard()
+        compose.onNodeWithTag("Manage Profiles Box").performScrollTo().performClick()
+        compose.onNodeWithText("Registered Profiles").assertIsDisplayed()
     }
 
     @Test
-    fun log_out_as_admin(){
-        composeTestRule
-            .onNodeWithTag("emailField")
-            .performTextInput("quartztest01@example.com")
+    fun activityLogs_switchesBetweenNotificationsAndDirectMessages() {
+        openDashboard()
+        compose.onNodeWithText("Activity Logs").performScrollTo().performClick()
+        compose.onNodeWithText("All Notifications").assertIsDisplayed()
+        compose.onNodeWithText("Direct Messages").performClick()
+        compose.onNodeWithText("All Direct Messages").assertIsDisplayed()
+        compose.onNodeWithText("Notifications").performClick()
+        compose.onNodeWithText("All Notifications").assertIsDisplayed()
+    }
 
-        composeTestRule
-            .onNodeWithTag("passField")
-            .performTextInput("123456")
+    @Test
+    fun cancelCampsiteRemoval_doesNotRequestDeletion() {
+        var confirmed = false
+        var cancelled = false
+        compose.setContent {
+            QuartzEventsTheme {
+                VarifyRemoveCampsite(Campsite(name = "Pine Lake"),
+                    confirm = { confirmed = true }, cancel = { cancelled = true })
+            }
+        }
+        compose.onNodeWithText("Pine Lake", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.runOnIdle {
+            assertTrue(cancelled)
+            assertFalse(confirmed)
+        }
+    }
 
-        composeTestRule
-            .onNodeWithTag("signInButton")
-            .performClick()
-
-        composeTestRule
-            .onNodeWithText("Admin Dashboard")
-            .assertExists()
-
-        composeTestRule
-            .onNodeWithTag("AdminLogOut")
-            .performClick()
-
-        composeTestRule
-            .onNodeWithText("Sign In")
-            .assertExists()
-
+    @Test
+    fun logOut_invokesDashboardCallback() {
+        var logoutRequested = false
+        openDashboard { logoutRequested = true }
+        compose.onNodeWithTag("AdminLogOut").assertIsDisplayed().performClick()
+        compose.runOnIdle { assertTrue(logoutRequested) }
     }
 }
